@@ -1,0 +1,325 @@
+---
+title: 'Project Data OVerview'
+author: 
+- Louis Coussement
+- Menno Van Damme
+date: 2025-2026
+output:
+  html_document:
+    df_print: paged
+    toc: true
+  pdf_document:
+    dev: png
+    toc: true
+  always_allow_html: yes
+header-includes: \setlength{\emergencystretch}{3em}
+---
+
+```{r global_options, include=FALSE}
+knitr::opts_chunk$set(fig.align = 'center')
+knitr::opts_chunk$set(out.width = '60%')
+knitr::opts_chunk$set(fig.width=12, fig.height=8)
+
+library(affy)
+library(arrayQualityMetrics)
+library(ArrayExpress)
+library(limma)
+library(siggenes)
+library(GEOquery)
+library(ArrayExpress)
+library(htmltools)
+library(webshot2)
+library(biomaRt)
+library(tximport)
+library(tximeta)
+library(minfi)
+library(ENmix)
+library(dplyr)
+```
+
+# Purpose of this overview
+
+The purpose of this overview is to present a clear and complete summary of the datasets you will be analysing for your project, which is useful to identify and solve problems early on. Moreover, part of the results can be re-used for your final report. Note that results presented here are not necessarily final: you may still opt to perform modifications to your preprocessing pipeline, design (samples included) etc without the need to update this temporary overview. 
+
+For this assignment we ask you to do the following:
+
+- Present some general info on your datasets
+- Present quality control (QC) on your raw sequencing files
+- Load in the data and present the intensity/count/pseudocount data
+
+If you prefer to align your sequencing data yourself (which is highly appreciated), you will already need to do so for this homework. However, since you already have to present QC results for the raw sequencing data, alignment is only a small additional effort (highly similar to what we performed in the practical session).
+
+In order to complete this task you can find a R markdown template via Ufora and also a filled out example. Note that for the filled out example, datasets are not chosen around an matching topic, as should of course be the case for your project.
+
+Note that in this overview, four types of experiments are presented (expression microarrays, methylation microarrays, RNA sequencing, and ChIP sequencing). For your project you only need to analyse two, so delete the sections you don't need. Also, the datasets in this example do not have an overlapping research question, your datasets do need this for the project.
+
+# Project assignment
+
+You can find the project assignment via Ufora.
+
+# General info
+
+Name: .................
+
+Project topic: .................
+
+```{r }
+table_general_info <- rbind(c("E-MTAB-3242","GSE86831", "GSE35288", "GSE161076"),
+                            c(7, 15, 6, 15),
+                            c(7, 6, 6, 10))
+colnames(table_general_info) <- c("Microarray Data", "Infinium Data", "RNAseq Data", "ChIPseq Data")
+rownames(table_general_info) <- c("Accesion ID", "Number of Samples (original)", "Number of Samples (analysed)")
+
+# Link to Microarray data
+# https://www.ebi.ac.uk/biostudies/arrayexpress/studies/E-MTAB-3242?query=E-MTAB-3242
+# Link to Infinium data
+# https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE86831
+# Link to RNAseq data
+# https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi
+# Link to ChIPseq data
+# https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi
+
+print(table_general_info)
+```
+
+# Expression microarray data
+
+## General info
+
+Species: Mouse
+
+Microarray type: Affymetrix GeneChip Mouse Genome 430 2.0 [Mouse430_2]
+
+Samples: All samples of this study were used for our data analysis.
+
+## Intensity values
+
+Read in your microarray data and display the head and dimensions of the intensity value matrix.
+
+```{r}
+# Load the expression array data (.cel files) and the phenotypic data (.sdrf.txt file)
+MouseExp <- ReadAffy(celfile.path = "Data_P1", phenoData = "Data_P1/E-MTAB-3242.sdrf.txt")
+
+# Take a look at your data
+print(MouseExp)
+dim(exprs(MouseExp))
+head(exprs(MouseExp))
+```
+
+## Phenotyic Sample Annotation
+
+Provide basic sample annotation, including the phenotype of interest and relevant other features (e.g. confounders). Note that this statement is not final: if during analysis you would drop or add a confounder or comparison, this is no problem. Just try do clearly define the initial goal of your analysis.
+
+```{r}
+pData(MouseExp)[c("Characteristics.genotype.", "Characteristics.disease.", "Characteristics.organism.part.", "Characteristics.phenotype.")]
+```
+
+# Methylation microarray data (Infinum)
+
+## General info
+
+Species: Human
+
+Microarray type: Infinium MethylationEPIC
+
+Samples: Only the 6 samples relating to our research question (CAF vs NAF) were used for our data analysis.
+
+## Intensity values
+
+Read in your methylation data and display the head and dimensions of your beta and M values.
+
+```{r}
+# Load the Infinium data (.idat files)
+fibromethyl_RG <- read.metharray.exp("InfiniumEPIC_Data", extended = TRUE)
+
+# Load the phenotypic annotation data
+pheno <- read.table("InfiniumEPIC_Data/Phenotypic_Data_Infinium.txt", header = T, sep = "\t")
+
+# Match the samplenames to the phenotypic sample IDs
+sampleNames(fibromethyl_RG) <- substr(sampleNames(fibromethyl_RG), 1, 10)
+
+# Add the phenotypic annotation
+rownames(pheno) <- pheno$SampleID
+pData(fibromethyl_RG) <- DataFrame(pheno)
+
+# Subset the data
+fibromethyl_RG <- fibromethyl_RG[, pData(fibromethyl_RG)$Origin %in% c("NAF", "CAF")]
+
+# Change sample names to something more meaningful
+sampleNames(fibromethyl_RG) <- paste(sampleNames(fibromethyl_RG), pData(fibromethyl_RG)$Origin, sep = "_")
+
+# Convert RGChannelSetExtended to MethylSet (nopreprocessing)
+fibromethyl_raw <- preprocessRaw(fibromethyl_RG)
+
+# Take a look at the MethylSet
+fibromethyl_raw
+
+# Function to calculate M-values
+getM <- function(Methylset, offset = 1){
+  M <- log2((getMeth(Methylset)+offset)/(getUnmeth(Methylset)+offset))
+  return(M)
+}
+
+# Take a look at the raw M- and beta-values
+head(getB(fibromethyl_raw))
+head(getM(fibromethyl_raw))
+```
+
+## Phenotyic Sample Annotation
+
+Provide basic sample annotation, including the phenotype of interest and relevant other features (e.g. confounders). Note that this statement is not final: if during analysis you would drop or add a confounder or comparison, this is no problem. Just try do clearly define the initial goal of your analysis.
+
+```{r}
+pData(fibromethyl_raw)
+```
+
+# RNAseq data
+
+## General info
+
+Species: Arabidopsis thaliana
+
+Sequencing device: Illumina HiSeq 2000
+
+Single- or paired-end sequencing: single-end
+
+Read length: 100 bp
+
+Samples: All samples of this study were used for our data analysis.
+
+## Quality control on fastQ files
+
+Add the multiqc report using `htmltools::includeHTML`. Hint: you can remove the navigation bar on the left by opening the html file > closing the bar > saving the html file. This will remove the indentation in your final html file. In case the `htmltools::includeHTML` does not work for you (no multiqc report is shown in the final document), you can also submit your multiqc report separately.
+
+In case you start from count data, we still ask you to download (a representative part) of the fastq data to obtain a first impression of the data quality.
+
+```{r, echo=FALSE, out.width='100%'}
+webshot2::webshot(
+  "multiqc_report_RNAseq.html",
+  "multiqc_report_RNAseq.png",
+  vwidth = 1600,     # viewport width in pixels
+  vheight = 1000,    # viewport height in pixels
+  zoom = 1.5         # scale factor (makes text crisper)
+)
+```
+
+## Mapping statistics
+
+When starting from the count data, provide some mapping statistics if available (these can typically be found in the paper for which the data was originally published). If you performed the mapping yourself and saved your kallisto output as a log file, mapping statistics are typically included in your multiqc output (and can be displayed under the previous section).
+
+## (Pseudo)Count table
+
+Read in your count data or your kallisto pseudocounts (via tximport) and display the head and dimensions of your (pseudo)count data object.
+
+```{r}
+# Get annotation data from Ensembl
+tair10 <-  useMart(biomart = "plants_mart", host = "https://plants.ensembl.org", dataset = "athaliana_eg_gene")
+# tair10 is the conventional abbreviation of the latest reference genome for Arabidopsis thaliana
+
+# What are the available attributes
+atr <- listAttributes(tair10)
+head(atr)
+
+# Extract the attributes of interest
+annotation <- getBM(attributes = c('ensembl_gene_id', 'ensembl_transcript_id', 'external_gene_name'), mart = tair10)
+
+# Reformat
+tx2gene <- dplyr::select(annotation, ensembl_transcript_id, ensembl_gene_id)
+tx2gene <- dplyr::rename(tx2gene, TXNAME = ensembl_transcript_id)
+tx2gene <- dplyr::rename(tx2gene, GENEID = ensembl_gene_id)
+
+head(tx2gene)
+
+## Get tsv file locations
+files <- list.files("kallisto_quant", pattern = ".tsv")
+sample_names <- unlist(strsplit(files,"_"))[c(TRUE, FALSE)]
+files <- paste0("kallisto_quant/", files)
+names(files) <- sample_names
+sampleTable <- DataFrame(files = files, names = sample_names)
+
+# Load pseudocounts & summarize to gene level
+txi <- tximeta(
+  sampleTable, 
+  type = "kallisto", 
+  skipMeta = TRUE,
+  txOut = FALSE, 
+  tx2gene = tx2gene,
+  ignoreAfterBar = TRUE
+)
+
+# Have a look at the pseudocounts on the gene level
+head(assays(txi)$counts)
+dim(assays(txi)$counts)
+head(assays(txi)$length)
+```
+
+## Phenotyic Sample Annotation
+
+Provide basic sample annotation, including the phenotype of interest and relevant other features (e.g. confounders). Note that this statement is not final: if during analysis you would drop or add a confounder or comparison, this is no problem. Just try do clearly define the initial goal of your analysis.
+
+```{r}
+# Download the phenotypic information from GEO
+pheno <- getGEO(GEO = "GSE35288", getGPL = FALSE)
+pheno <- pData(pheno$GSE35288_series_matrix.txt.gz)
+
+pheno[, c("organism_ch1", "genotype/variation:ch1")]
+```
+
+# ChIPseq data
+
+## General info
+
+Species: Human
+
+Sequencing device: Illumina NextSeq 500
+
+Single- or paired-end sequencing: single-end
+
+Read length: 84 bp
+
+Transcription factor or histone modification: H3K27Ac
+
+Samples: Only the samples relating to our research question (normal vs psoriasis) were used for our data analysis. This included 8 antibody samples and 2 input control samples.
+
+## Quality control on fastQ files
+
+Add the multiqc report using `htmltools::includeHTML`. Hint: you can remove the navigation bar on the left by opening the html file > closing the bar > saving the html file. This will remove the indentation in your final html file. In case the `htmltools::includeHTML` does not work for you (no multiqc report is shown in the final document), you can also submit your multiqc report separately.
+
+In case you start from count data, we still ask you to download (a representative part) of the fastq data to obtain a first impression of the data quality.
+
+```{r, echo=FALSE, out.width='100%'}
+webshot2::webshot(
+  "multiqc_report_ChIPseq.html",
+  "multiqc_report_ChIPseq.png",
+  vwidth = 1600,     # viewport width in pixels
+  vheight = 1000,    # viewport height in pixels
+  zoom = 1.5         # scale factor (makes text crisper)
+)
+```
+
+## Mapping statistics
+
+When starting from the bam files, provide some mapping statistics if available (these can typically be found in the paper for which the data was originally published). If you performed the mapping yourself and saved your kallisto output as a log file, mapping statistics are typically included in your multiqc output (and can be displayed under the previous section).
+
+## Peak data
+
+Read in your peak data (output macs2: broadPeak or narrowPeak file) and display the head and dimensions of your data object.
+
+```{r}
+peakdata <- read.table("H3K27Ac_all_samples.narrowPeak")
+colnames(peakdata) <- c("seqnames", "start", "end", "id", "score", "strand", "enrichment", "log10p", "log10q")
+
+head(peakdata)
+```
+
+## Phenotyic Sample Annotation
+
+Provide basic sample annotation, including the phenotype of interest and relevant other features (e.g. confounders). Note that this statement is not final: if during analysis you would drop or add a confounder or comparison, this is no problem. Just try do clearly define the initial goal of your analysis.
+
+```{r}
+# Download the phenotypic information from GEO
+pheno <- getGEO(GEO = "GSE161076", getGPL = FALSE)
+pheno <- pData(pheno$GSE161076_series_matrix.txt.gz)
+
+pheno[,c("geo_accession", "title")]
+```

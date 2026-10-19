@@ -1,0 +1,235 @@
+---
+title: 'Project Data OVerview'
+author: 
+- Romain Liefferinckx
+date: 2025-2026
+output:
+  html_document:
+    df_print: paged
+    toc: true
+  pdf_document:
+    dev: png
+    toc: true
+header-includes: \setlength{\emergencystretch}{3em}
+---
+
+```{r global_options, include=FALSE}
+knitr::opts_chunk$set(fig.align = 'center')
+knitr::opts_chunk$set(out.width = '60%')
+knitr::opts_chunk$set(fig.width=12, fig.height=8)
+
+if (!requireNamespace("BiocManager", quietly = TRUE)) {
+  install.packages("BiocManager")
+}
+
+BiocManager::install(
+      c(
+        "affy",
+        "arrayQualityMetrics",
+        "ArrayExpress",
+        "limma",
+        "siggenes",
+        "GEOquery",
+        "biomaRt",
+        "tximport",
+        "tximeta",
+        "minfi",
+        "ENmix"
+      ),
+      ask = FALSE,
+      update = FALSE
+    )
+
+library(affy)
+library(arrayQualityMetrics)
+library(ArrayExpress)
+library(limma)
+library(siggenes)
+library(GEOquery)
+library(ArrayExpress)
+library(htmltools)
+library(biomaRt)
+library(tximport)
+library(tximeta)
+library(minfi)
+library(ENmix)
+```
+
+# Purpose of this overview
+
+The purpose of this overview is to present a clear and complete summary of the datasets you will be analysing for your project, which is useful to identify and solve problems early on. Moreover, part of the results can be re-used for your final report. Note that results presented here are not necessarily final: you may still opt to perform modifications to your preprocessing pipeline, design (samples included) etc without the need to update this temporary overview. 
+
+For this assignment we ask you to do the following:
+
+- Present some general info on your datasets
+- Present quality control (QC) on your raw sequencing files
+- Load in the data and present the intensity/count/pseudocount data
+
+If you prefer to align your sequencing data yourself (which is highly appreciated), you will already need to do so for this homework. However, since you already have to present QC results for the raw sequencing data, alignment is only a small additional effort (highly similar to what we performed in the practical session).
+
+In order to complete this task you can find a R markdown template via Ufora and also a filled out example. Note that for the filled out example, datasets are not chosen around an matching topic, as should of course be the case for your project.
+
+Note that in this overview, four types of experiments are presented (expression microarrays, methylation microarrays, RNA sequencing, and ChIP sequencing). For your project you only need to analyse two, so delete the sections you don't need.
+
+# Project assignment
+
+You can find the project assignment via Ufora.
+
+# General info
+
+Name: .................
+
+Project topic: .................
+
+```{r }
+table_general_info <- rbind(c("GSE209998", "GSE212370"),
+                            c(0, 0),
+                            c(0, 0))
+colnames(table_general_info) <- c("RNA-seq", "Microarray")
+rownames(table_general_info) <- c("Accesion ID", "Number of Samples (original)", "Number of Samples (analysed)")
+
+data_links <- c(
+  "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE209998",
+  "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE212370"
+)
+names(data_links) <- c("GSE209998", "GSE212370")
+
+print(table_general_info)
+```
+
+# Expression microarray data
+
+## General info
+
+Species: .................
+
+Microarray type: .................
+
+Samples: .................
+
+## Intensity values
+
+Read in your microarray data and display the head and dimensions of the intensity value matrix.
+
+```{r}
+```
+
+
+## Phentoypic Sample Annotation
+
+Provide basic sample annotation, including the phenotype of interest and relevant other features (e.g. confounders). Note that this statement is not final: if during analysis you would drop or add a confounder or comparison, this is no problem. Just try do clearly define the initial goal of your analysis.
+
+```{r}
+```
+
+# Methylation microarray data (Infinum)
+
+## General info
+
+Species: .................
+
+Microarray type: .................
+
+Samples: .................
+
+## Intensity values
+
+Read in your methylation data and display the head and dimensions of your beta and M values.
+
+```{r}
+```
+
+## Phentoypic Sample Annotation
+
+Provide basic sample annotation, including the phenotype of interest and relevant other features (e.g. confounders). Note that this statement is not final: if during analysis you would drop or add a confounder or comparison, this is no problem. Just try do clearly define the initial goal of your analysis.
+
+```{r}
+```
+
+# RNAseq data
+
+## General info
+
+Species: .................
+
+Sequencing device: .................
+
+Single- or paired-end sequencing: .................
+
+Read length: .................
+
+Samples: .................
+
+## Quality control on fastQ files
+
+Add the multiqc report using `htmltools::includeHTML`. Hint: you can remove the navigation bar on the left by opening the html file > closing the bar > saving the html file. This will remove the indentation in your final html file. In case the `htmltools::includeHTML` does not work for you (no multiqc report is shown in the final document), you can also submit your multiqc report separately.
+
+In case you start from count data, we still ask you to download (a representative part) of the fastq data to obtain a first impression of the data quality. 
+
+```{r, echo=FALSE}
+```
+
+## Mapping statistics
+
+When starting from the count data, provide some mapping statistics if available (these can typically be found in the paper for which the data was originally published). If you performed the mapping yourself and saved your kallisto output as a log file, mapping statistics are typically included in your multiqc output (and can be displayed under the previous section).
+
+## (Pseudo)Count table
+
+Read in your count data or your kallisto pseudocounts (via tximport) and display the head and dimensions of your (pseudo)count data object.
+
+```{r}
+```
+
+## Phentoypic Sample Annotation
+
+Provide basic sample annotation, including the phenotype of interest and relevant other features (e.g. confounders). Note that this statement is not final: if during analysis you would drop or add a confounder or comparison, this is no problem. Just try do clearly define the initial goal of your analysis.
+
+```{r}
+
+
+```
+
+# ChIPseq data
+
+## General info
+
+Species: .................
+
+Sequencing device: .................
+
+Single- or paired-end sequencing: .................
+
+Read length: .................
+
+Transcription factor or histone modification: .................
+
+Samples: .................
+
+## Quality control on fastQ files
+
+Add the multiqc report using `htmltools::includeHTML`. Hint: you can remove the navigation bar on the left by opening the html file > closing the bar > saving the html file. This will remove the indentation in your final html file. In case the `htmltools::includeHTML` does not work for you (no multiqc report is shown in the final document), you can also submit your multiqc report separately.
+
+In case you start from count data, we still ask you to download (a representative part) of the fastq data to obtain a first impression of the data quality.
+
+```{r, echo=FALSE}
+```
+
+## Mapping statistics
+
+When starting from the bam files, provide some mapping statistics if available (these can typically be found in the paper for which the data was originally published). If you performed the mapping yourself and saved your kallisto output as a log file, mapping statistics are typically included in your multiqc output (and can be displayed under the previous section).
+
+## Peak data
+
+Read in your peak data (output macs2: broadPeak or narrowPeak file) and display the head and dimensions of your data object.
+
+```{r}
+```
+
+## Phentoypic Sample Annotation
+
+Provide basic sample annotation, including the phenotype of interest and relevant other features (e.g. confounders). Note that this statement is not final: if during analysis you would drop or add a confounder or comparison, this is no problem. Just try do clearly define the initial goal of your analysis.
+
+```{r}
+
+
+```
