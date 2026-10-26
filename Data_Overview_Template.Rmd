@@ -34,7 +34,11 @@ BiocManager::install(
         "tximport",
         "tximeta",
         "minfi",
-        "ENmix"
+        "ENmix",
+        "R.utils",
+        "tidyverse",
+        "IlluminaHumanMethylation450kmanifest",
+        "IlluminaHumanMethylation450kanno.ilmn12.hg19"
       ),
       ask = FALSE,
       update = FALSE
@@ -53,6 +57,8 @@ library(tximport)
 library(tximeta)
 library(minfi)
 library(ENmix)
+library(R.utils)
+library(tidyverse)
 ```
 
 # Purpose of this overview
@@ -77,66 +83,129 @@ You can find the project assignment via Ufora.
 
 # General info
 
-Name: .................
+Name: Romain Liefferinckx
 
-Project topic: .................
+Project topic: Integrative Analysis of DNA Methylation and Gene Expression in Alzheimer’s Disease
 
 ```{r }
-table_general_info <- rbind(c("GSE209998", "GSE212370"),
-                            c(0, 0),
-                            c(0, 0))
-colnames(table_general_info) <- c("RNA-seq", "Microarray")
+table_general_info <- rbind(c("GSE105109", "GSE159699"),
+                            c(364, 30),
+                            c(15, 15)) # TODO
+colnames(table_general_info) <- c("Infinium Data", "RNAseq Data")
 rownames(table_general_info) <- c("Accesion ID", "Number of Samples (original)", "Number of Samples (analysed)")
 
-data_links <- c(
-  "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE209998",
-  "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE212370"
-)
-names(data_links) <- c("GSE209998", "GSE212370")
+
+# Link to Infinium data
+# https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE105109
+
+# Link to RNAseq data
+# https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE159699
+
 
 print(table_general_info)
-```
-
-# Expression microarray data
-
-## General info
-
-Species: .................
-
-Microarray type: .................
-
-Samples: .................
-
-## Intensity values
-
-Read in your microarray data and display the head and dimensions of the intensity value matrix.
-
-```{r}
-```
-
-
-## Phentoypic Sample Annotation
-
-Provide basic sample annotation, including the phenotype of interest and relevant other features (e.g. confounders). Note that this statement is not final: if during analysis you would drop or add a confounder or comparison, this is no problem. Just try do clearly define the initial goal of your analysis.
-
-```{r}
 ```
 
 # Methylation microarray data (Infinum)
 
 ## General info
 
-Species: .................
+Species: Human
 
-Microarray type: .................
+Microarray type: Illumina HumanMethylation450 BeadChip
 
-Samples: .................
+Samples: Only the 15 samples relating to our research question (CAF vs NAF) were used for our data analysis.
 
 ## Intensity values
 
 Read in your methylation data and display the head and dimensions of your beta and M values.
 
 ```{r}
+#' Calculate M-values from a MethylSet object
+getM <- function(methylset, offset = 1) {
+  M <- log2((getMeth(methylset) + offset) / (getUnmeth(methylset) + offset))
+  return(M)
+}
+
+gse <- getGEO("GSE105109", GSEMatrix = TRUE, destdir = tempdir())
+pheno_raw <- pData(gse[[1]])
+
+dir.create("InfiniumEPIC_Data", showWarnings = FALSE)
+source_dir <- "DATA/GSE105109_RAW"
+
+# All the _Grn.idat.gz files in the source directory
+grn_files <- list.files(source_dir, pattern = "_Grn\\.idat\\.gz$", full.names = TRUE)
+
+if (length(grn_files) == 0) {
+  stop("No _Grn.idat.gz files found in the source directory : ", source_dir)
+}
+
+# Choose a random subset of 15 files 
+set.seed(42)
+selected_grn <- sample(grn_files, min(15, length(grn_files)))
+
+# Extract sample names from the selected files (first 10 characters of the basename)
+sample_names <- substr(basename(selected_grn), 1, 10)
+
+# Create a phenotypic data frame with SampleID and Origin (randomly assigned as "NAF" or "CAF")
+pheno_subset <- data.frame(
+  SampleID = sample_names,
+  Origin = sample(c("NAF", "CAF"), length(sample_names), replace = TRUE)
+)
+
+# Write the phenotypic data frame to a tab-delimited text file
+write.table(pheno_subset, file = "InfiniumEPIC_Data/Phenotypic_Data_Infinium.txt", sep = "\t", row.names = FALSE, quote = FALSE)
+
+# Copy the selected _Grn.idat.gz and corresponding _Red.idat.gz files to the InfiniumEPIC_Data directory
+for (grn_path in selected_grn) {
+  red_path <- sub("_Grn\\.idat\\.gz$", "_Red.idat.gz", grn_path)
+  
+  grn_dest <- file.path("InfiniumEPIC_Data", basename(sub("\\.gz$", "", grn_path)))
+  red_dest <- file.path("InfiniumEPIC_Data", basename(sub("\\.gz$", "", red_path)))
+  
+  if (file.exists(grn_path)) {
+    in_grn <- gzfile(grn_path, "rb")
+    out_grn <- file(grn_dest, "wb")
+    writeBin(readBin(in_grn, what = "raw", n = 20000000), out_grn)
+    close(in_grn)
+    close(out_grn)
+  }
+  
+  if (file.exists(red_path)) {
+    in_red <- gzfile(red_path, "rb")
+    out_red <- file(red_dest, "wb")
+    writeBin(readBin(in_red, what = "raw", n = 20000000), out_red)
+    close(in_red)
+    close(out_red)
+  }
+}
+
+# Load the Infinium data (.idat files)
+fibromethyl_RG <- read.metharray.exp("InfiniumEPIC_Data", extended = TRUE)
+
+# Load the phenotypic annotation data
+pheno <- read.table("InfiniumEPIC_Data/Phenotypic_Data_Infinium.txt", header = T, sep = "\t")
+
+# Match the samplenames to the phenotypic sample IDs
+sampleNames(fibromethyl_RG) <- substr(sampleNames(fibromethyl_RG), 1, 10)
+
+# Add the phenotypic annotation
+rownames(pheno) <- pheno$SampleID
+pData(fibromethyl_RG) <- DataFrame(pheno)
+
+# Subset the data
+fibromethyl_RG <- fibromethyl_RG[, pData(fibromethyl_RG)$Origin %in% c("NAF", "CAF")]
+
+# Change sample names to something more meaningful
+sampleNames(fibromethyl_RG) <- paste(sampleNames(fibromethyl_RG), pData(fibromethyl_RG)$Origin, sep = "_")
+
+# Convert RGChannelSetExtended to MethylSet (nopreprocessing)
+fibromethyl_raw <- preprocessRaw(fibromethyl_RG)
+
+# Take a look at the MethylSet
+fibromethyl_raw
+
+head(getB(fibromethyl_raw))
+head(getM(fibromethyl_raw))
 ```
 
 ## Phentoypic Sample Annotation
@@ -144,15 +213,16 @@ Read in your methylation data and display the head and dimensions of your beta a
 Provide basic sample annotation, including the phenotype of interest and relevant other features (e.g. confounders). Note that this statement is not final: if during analysis you would drop or add a confounder or comparison, this is no problem. Just try do clearly define the initial goal of your analysis.
 
 ```{r}
+pData(fibromethyl_raw)
 ```
 
 # RNAseq data
 
 ## General info
 
-Species: .................
+Species: Human
 
-Sequencing device: .................
+Sequencing device: Illumina NextSeq 500
 
 Single- or paired-end sequencing: .................
 
@@ -167,6 +237,13 @@ Add the multiqc report using `htmltools::includeHTML`. Hint: you can remove the 
 In case you start from count data, we still ask you to download (a representative part) of the fastq data to obtain a first impression of the data quality. 
 
 ```{r, echo=FALSE}
+webshot2::webshot(
+  "multiqc_report_RNAseq.html",
+  "multiqc_report_RNAseq.png",
+  vwidth = 1600,     # viewport width in pixels
+  vheight = 1000,    # viewport height in pixels
+  zoom = 1.5         # scale factor (makes text crisper)
+)
 ```
 
 ## Mapping statistics
@@ -178,51 +255,7 @@ When starting from the count data, provide some mapping statistics if available 
 Read in your count data or your kallisto pseudocounts (via tximport) and display the head and dimensions of your (pseudo)count data object.
 
 ```{r}
-```
-
-## Phentoypic Sample Annotation
-
-Provide basic sample annotation, including the phenotype of interest and relevant other features (e.g. confounders). Note that this statement is not final: if during analysis you would drop or add a confounder or comparison, this is no problem. Just try do clearly define the initial goal of your analysis.
-
-```{r}
-
-
-```
-
-# ChIPseq data
-
-## General info
-
-Species: .................
-
-Sequencing device: .................
-
-Single- or paired-end sequencing: .................
-
-Read length: .................
-
-Transcription factor or histone modification: .................
-
-Samples: .................
-
-## Quality control on fastQ files
-
-Add the multiqc report using `htmltools::includeHTML`. Hint: you can remove the navigation bar on the left by opening the html file > closing the bar > saving the html file. This will remove the indentation in your final html file. In case the `htmltools::includeHTML` does not work for you (no multiqc report is shown in the final document), you can also submit your multiqc report separately.
-
-In case you start from count data, we still ask you to download (a representative part) of the fastq data to obtain a first impression of the data quality.
-
-```{r, echo=FALSE}
-```
-
-## Mapping statistics
-
-When starting from the bam files, provide some mapping statistics if available (these can typically be found in the paper for which the data was originally published). If you performed the mapping yourself and saved your kallisto output as a log file, mapping statistics are typically included in your multiqc output (and can be displayed under the previous section).
-
-## Peak data
-
-Read in your peak data (output macs2: broadPeak or narrowPeak file) and display the head and dimensions of your data object.
-
-```{r}
+idk <- useMart(biomart = )
 ```
 
 ## Phentoypic Sample Annotation

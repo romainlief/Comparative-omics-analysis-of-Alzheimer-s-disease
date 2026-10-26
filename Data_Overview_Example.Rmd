@@ -129,6 +129,12 @@ Samples: Only the 6 samples relating to our research question (CAF vs NAF) were 
 Read in your methylation data and display the head and dimensions of your beta and M values.
 
 ```{r}
+# Function to calculate M-values
+getM <- function(Methylset, offset = 1){
+  M <- log2((getMeth(Methylset)+offset)/(getUnmeth(Methylset)+offset))
+  return(M)
+}
+
 # Load the Infinium data (.idat files)
 fibromethyl_RG <- read.metharray.exp("InfiniumEPIC_Data", extended = TRUE)
 
@@ -154,11 +160,6 @@ fibromethyl_raw <- preprocessRaw(fibromethyl_RG)
 # Take a look at the MethylSet
 fibromethyl_raw
 
-# Function to calculate M-values
-getM <- function(Methylset, offset = 1){
-  M <- log2((getMeth(Methylset)+offset)/(getUnmeth(Methylset)+offset))
-  return(M)
-}
 
 # Take a look at the raw M- and beta-values
 head(getB(fibromethyl_raw))
