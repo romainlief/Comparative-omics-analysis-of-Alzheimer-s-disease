@@ -38,13 +38,16 @@ BiocManager::install(
         "R.utils",
         "tidyverse",
         "IlluminaHumanMethylation450kmanifest",
-        "IlluminaHumanMethylation450kanno.ilmn12.hg19"
+        "IlluminaHumanMethylation450kanno.ilmn12.hg19",
+        "webshot2",
+        "dplyr"
       ),
       ask = FALSE,
       update = FALSE
     )
 
 library(affy)
+library(webshot2)
 library(arrayQualityMetrics)
 library(ArrayExpress)
 library(limma)
@@ -55,6 +58,7 @@ library(htmltools)
 library(biomaRt)
 library(tximport)
 library(tximeta)
+library(dplyr)
 library(minfi)
 library(ENmix)
 library(R.utils)
@@ -90,7 +94,7 @@ Project topic: Integrative Analysis of DNA Methylation and Gene Expression in Al
 ```{r }
 table_general_info <- rbind(c("GSE105109", "GSE159699"),
                             c(364, 30),
-                            c(15, 15)) # TODO
+                            c(15, 8)) 
 colnames(table_general_info) <- c("Infinium Data", "RNAseq Data")
 rownames(table_general_info) <- c("Accesion ID", "Number of Samples (original)", "Number of Samples (analysed)")
 
@@ -224,11 +228,11 @@ Species: Human
 
 Sequencing device: Illumina NextSeq 500
 
-Single- or paired-end sequencing: .................
+Single- or paired-end sequencing: single-end
 
-Read length: .................
+Read length: mean = 73,5 and 74 = the most majority
 
-Samples: .................
+Samples: Only the 8 out of 30 samples were used for our data analysis.
 
 ## Quality control on fastQ files
 
@@ -255,7 +259,43 @@ When starting from the count data, provide some mapping statistics if available 
 Read in your count data or your kallisto pseudocounts (via tximport) and display the head and dimensions of your (pseudo)count data object.
 
 ```{r}
-idk <- useMart(biomart = )
+ensembl <- useEnsembl(
+  biomart = "ensembl",
+  mirror = "useast"
+)
+datasets <- listDatasets(ensembl)
+
+atr <- listAttributes(ensembl)
+head(atr)
+
+annotation <- getBM(
+  attributes = c('ensembl_gene_id', 'ensembl_gene_id_version', 'ensembl_transcript_id', 'ensembl_transcript_id_version', 'ensembl_peptide_id', 'ensembl_peptide_id_version'), 
+  mart = ensembl
+)
+
+tx2gene <- dplyr::select(annotation, ensembl_transcript_id, ensembl_gene_id)
+tx2gene <- dplyr::rename(tx2gene, TXNAME = ensembl_transcript_id, GENEID = ensembl_gene_id)
+
+head(tx2gene)
+
+files <- list.files("kallisto_quant", pattern = ".tsv")
+sample_names <- unlist(strsplit(files,"_"))[c(TRUE, FALSE)]
+files <- paste0("kallisto_quant/", files)
+names(files) <- sample_names
+sampleTable <- DataFrame(files = files, names = sample_names)
+
+txi <- tximeta(
+  sampleTable, 
+  type = "kallisto", 
+  skipMeta = TRUE,
+  txOut = FALSE, 
+  tx2gene = tx2gene,
+  ignoreAfterBar = TRUE
+)
+
+head(assays(txi)$counts)
+dim(assays(txi)$counts)
+head(assays(txi)$length)
 ```
 
 ## Phentoypic Sample Annotation
@@ -263,6 +303,16 @@ idk <- useMart(biomart = )
 Provide basic sample annotation, including the phenotype of interest and relevant other features (e.g. confounders). Note that this statement is not final: if during analysis you would drop or add a confounder or comparison, this is no problem. Just try do clearly define the initial goal of your analysis.
 
 ```{r}
+library(GEOquery)
 
+pheno_rnaseq <- getGEO(GEO = "GSE159699", getGPL = FALSE)
+pheno_rnaseq <- pData(pheno_rnaseq$GSE159699_series_matrix.txt.gz)
 
+sra_table <- read.csv("SraRunTable.csv")
+
+selected_samples <- unique(sra_table$GEO_Accession..exp.) 
+
+pheno_subset <- pheno_rnaseq[rownames(pheno_rnaseq) %in% selected_samples, ]
+
+head(pheno_subset[, c("title", "source_name_ch1", "characteristics_ch1")])
 ```

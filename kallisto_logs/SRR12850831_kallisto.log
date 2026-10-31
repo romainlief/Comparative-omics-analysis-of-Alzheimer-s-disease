@@ -1,0 +1,12 @@
+
+[quant] fragment length distribution is truncated gaussian with mean = 200, sd = 20
+[index] k-mer length: 31
+[index] number of targets: 207,249
+[index] number of k-mers: 116,726,086
+[quant] running in single-end mode
+[quant] will process file 1: SRR12850831_trimmed.fastq.gz
+[quant] finding pseudoalignments for the reads ... done
+[quant] processed 490,522 reads, 223,261 reads pseudoaligned
+[   em] quantifying the abundances ... done
+[   em] the Expectation-Maximization algorithm ran for 915 rounds
+
