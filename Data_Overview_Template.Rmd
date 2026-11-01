@@ -94,7 +94,7 @@ Project topic: Integrative Analysis of DNA Methylation and Gene Expression in Al
 ```{r }
 table_general_info <- rbind(c("GSE105109", "GSE159699"),
                             c(364, 30),
-                            c(15, 8)) 
+                            c(15, 15))  
 colnames(table_general_info) <- c("Infinium Data", "RNAseq Data")
 rownames(table_general_info) <- c("Accesion ID", "Number of Samples (original)", "Number of Samples (analysed)")
 
@@ -241,13 +241,17 @@ Add the multiqc report using `htmltools::includeHTML`. Hint: you can remove the 
 In case you start from count data, we still ask you to download (a representative part) of the fastq data to obtain a first impression of the data quality. 
 
 ```{r, echo=FALSE}
+Sys.setenv(CHROMOTE_CHROME = path.expand("~/Desktop/Brave Browser.app/Contents/MacOS/Brave Browser"))
+
 webshot2::webshot(
-  "multiqc_report_RNAseq.html",
+  "multiqc_report.html",
   "multiqc_report_RNAseq.png",
   vwidth = 1600,     # viewport width in pixels
   vheight = 1000,    # viewport height in pixels
   zoom = 1.5         # scale factor (makes text crisper)
 )
+
+htmltools::includeHTML("multiqc_report.html")
 ```
 
 ## Mapping statistics
@@ -259,36 +263,54 @@ When starting from the count data, provide some mapping statistics if available 
 Read in your count data or your kallisto pseudocounts (via tximport) and display the head and dimensions of your (pseudo)count data object.
 
 ```{r}
-ensembl <- useEnsembl(
-  biomart = "ensembl",
-  mirror = "useast"
-)
-datasets <- listDatasets(ensembl)
-
+ensembl <- useEnsembl(biomart = "ensembl", mirror = "useast")
+ensembl <- useDataset(dataset = "hsapiens_gene_ensembl", mart = ensembl)
 atr <- listAttributes(ensembl)
 head(atr)
 
 annotation <- getBM(
-  attributes = c('ensembl_gene_id', 'ensembl_gene_id_version', 'ensembl_transcript_id', 'ensembl_transcript_id_version', 'ensembl_peptide_id', 'ensembl_peptide_id_version'), 
+  attributes = c(
+    "ensembl_gene_id",
+    "ensembl_gene_id_version",
+    "ensembl_transcript_id",
+    "ensembl_transcript_id_version",
+    "ensembl_peptide_id",
+    "ensembl_peptide_id_version"
+  ),
   mart = ensembl
 )
 
-tx2gene <- dplyr::select(annotation, ensembl_transcript_id, ensembl_gene_id)
-tx2gene <- dplyr::rename(tx2gene, TXNAME = ensembl_transcript_id, GENEID = ensembl_gene_id)
-
+# Create transcript-to-gene mapping
+tx2gene <- dplyr::select(
+  annotation,
+  ensembl_transcript_id,
+  ensembl_gene_id
+)
+tx2gene <- dplyr::rename(
+  tx2gene,
+  TXNAME = ensembl_transcript_id,
+  GENEID = ensembl_gene_id
+)
 head(tx2gene)
 
-files <- list.files("kallisto_quant", pattern = ".tsv")
-sample_names <- unlist(strsplit(files,"_"))[c(TRUE, FALSE)]
+files <- list.files(
+  "kallisto_quant",
+  pattern = "\\.tsv$"
+)
+
+sample_names <- unlist(strsplit(files, "_"))[c(TRUE, FALSE)]
+
 files <- paste0("kallisto_quant/", files)
 names(files) <- sample_names
+
 sampleTable <- DataFrame(files = files, names = sample_names)
 
+# Import quantification data
 txi <- tximeta(
-  sampleTable, 
-  type = "kallisto", 
+  sampleTable,
+  type = "kallisto",
   skipMeta = TRUE,
-  txOut = FALSE, 
+  txOut = FALSE,
   tx2gene = tx2gene,
   ignoreAfterBar = TRUE
 )
@@ -303,8 +325,6 @@ head(assays(txi)$length)
 Provide basic sample annotation, including the phenotype of interest and relevant other features (e.g. confounders). Note that this statement is not final: if during analysis you would drop or add a confounder or comparison, this is no problem. Just try do clearly define the initial goal of your analysis.
 
 ```{r}
-library(GEOquery)
-
 pheno_rnaseq <- getGEO(GEO = "GSE159699", getGPL = FALSE)
 pheno_rnaseq <- pData(pheno_rnaseq$GSE159699_series_matrix.txt.gz)
 
@@ -314,5 +334,5 @@ selected_samples <- unique(sra_table$GEO_Accession..exp.)
 
 pheno_subset <- pheno_rnaseq[rownames(pheno_rnaseq) %in% selected_samples, ]
 
-head(pheno_subset[, c("title", "source_name_ch1", "characteristics_ch1")])
+(pheno_subset[, c("title", "source_name_ch1", "characteristics_ch1")])
 ```
