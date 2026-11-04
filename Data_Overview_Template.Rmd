@@ -18,6 +18,7 @@ knitr::opts_chunk$set(fig.align = 'center')
 knitr::opts_chunk$set(out.width = '60%')
 knitr::opts_chunk$set(fig.width=12, fig.height=8)
 
+
 if (!requireNamespace("BiocManager", quietly = TRUE)) {
   install.packages("BiocManager")
 }
@@ -43,7 +44,8 @@ BiocManager::install(
         "dplyr"
       ),
       ask = FALSE,
-      update = FALSE
+      update = FALSE,
+      force = TRUE
     )
 
 library(affy)
@@ -126,90 +128,273 @@ Read in your methylation data and display the head and dimensions of your beta a
 ```{r}
 #' Calculate M-values from a MethylSet object
 getM <- function(methylset, offset = 1) {
-  M <- log2((getMeth(methylset) + offset) / (getUnmeth(methylset) + offset))
+  M <- log2((minfi::getMeth(methylset) + offset) / (minfi::getUnmeth(methylset) + offset))
   return(M)
 }
 
-gse <- getGEO("GSE105109", GSEMatrix = TRUE, destdir = tempdir())
-pheno_raw <- pData(gse[[1]])
+options(GEOquery.force.download = TRUE)
+options(timeout = 600)
+gse <- GEOquery::getGEO("GSE105109", GSEMatrix = TRUE, destdir = tempdir())
+pheno_raw <- Biobase::pData(gse[[1]])
+cat("Number of GEO samples:", nrow(pheno_raw), "\n")
 
-dir.create("InfiniumEPIC_Data", showWarnings = FALSE)
+output_dir <- "Infinium450K_Data"
 source_dir <- "DATA/GSE105109_RAW"
-
-# All the _Grn.idat.gz files in the source directory
-grn_files <- list.files(source_dir, pattern = "_Grn\\.idat\\.gz$", full.names = TRUE)
-
-if (length(grn_files) == 0) {
-  stop("No _Grn.idat.gz files found in the source directory : ", source_dir)
+dir.create(output_dir, showWarnings = FALSE, recursive = TRUE)
+if (!dir.exists(source_dir)) {
+  stop("The source directory does not exist: ", source_dir)
 }
 
-# Choose a random subset of 15 files 
-set.seed(42)
-selected_grn <- sample(grn_files, min(15, length(grn_files)))
+metadata_cols <- c("title", "source_name_ch1", "description",
+  grep("^characteristics_ch1", colnames(pheno_raw), value = TRUE))
 
-# Extract sample names from the selected files (first 10 characters of the basename)
-sample_names <- substr(basename(selected_grn), 1, 10)
+# Filter metadata columns to those present in the phenotype data
+metadata_cols <- intersect(metadata_cols, colnames(pheno_raw))
+if (length(metadata_cols) == 0) {
+  stop("No relevant GEO metadata columns were found.")
+}
 
-# Create a phenotypic data frame with SampleID and Origin (randomly assigned as "NAF" or "CAF")
-pheno_subset <- data.frame(
-  SampleID = sample_names,
-  Origin = sample(c("NAF", "CAF"), length(sample_names), replace = TRUE)
+# Combine metadata into a single text field for each sample
+metadata_text <- apply(pheno_raw[, metadata_cols, drop = FALSE], 1,
+  function(x) paste(x, collapse = "; "))
+
+metadata_text <- tolower(metadata_text)
+sample_title <- tolower(pheno_raw$title)
+source_name <- tolower(pheno_raw$source_name_ch1)
+
+diagnosis <- ifelse(
+  grepl("alzheimer", metadata_text),
+  "Alzheimer",
+  ifelse(
+    grepl("post-mortem diagnosis: control", metadata_text),
+    "Control",
+    NA_character_
+  )
 )
 
-# Write the phenotypic data frame to a tab-delimited text file
-write.table(pheno_subset, file = "InfiniumEPIC_Data/Phenotypic_Data_Infinium.txt", sep = "\t", row.names = FALSE, quote = FALSE)
+region_text <- paste(sample_title, source_name)
+brain_region <- ifelse(
+  grepl("entorhinal cortex", region_text),
+  "Entorhinal cortex",
+  ifelse(
+    grepl("cerebellum", region_text),
+    "Cerebellum",
+    NA_character_
+  )
+)
 
-# Copy the selected _Grn.idat.gz and corresponding _Red.idat.gz files to the InfiniumEPIC_Data directory
-for (grn_path in selected_grn) {
-  red_path <- sub("_Grn\\.idat\\.gz$", "_Red.idat.gz", grn_path)
-  
-  grn_dest <- file.path("InfiniumEPIC_Data", basename(sub("\\.gz$", "", grn_path)))
-  red_dest <- file.path("InfiniumEPIC_Data", basename(sub("\\.gz$", "", red_path)))
-  
-  if (file.exists(grn_path)) {
-    in_grn <- gzfile(grn_path, "rb")
-    out_grn <- file(grn_dest, "wb")
-    writeBin(readBin(in_grn, what = "raw", n = 20000000), out_grn)
-    close(in_grn)
-    close(out_grn)
-  }
-  
-  if (file.exists(red_path)) {
-    in_red <- gzfile(red_path, "rb")
-    out_red <- file(red_dest, "wb")
-    writeBin(readBin(in_red, what = "raw", n = 20000000), out_red)
-    close(in_red)
-    close(out_red)
-  }
+
+treatment_text <- paste(sample_title, source_name)
+treatment <- ifelse(
+  grepl("oxbs", treatment_text),
+  "oxBS",
+  ifelse(
+    grepl("_bs_", treatment_text),
+    "BS",
+    NA_character_
+  )
+)
+
+cat("\nSamples by treatment:\n")
+print(table(treatment, useNA = "ifany"))
+cat("\nSamples by diagnosis:\n")
+print(table(diagnosis, useNA = "ifany"))
+cat("\nSamples by brain region:\n")
+print(table(brain_region, useNA = "ifany"))
+
+# Find Green IDAT files
+green_files <- list.files(source_dir, pattern = "_Grn\\.idat\\.gz$", full.names = TRUE)
+if (length(green_files) == 0) {
+  stop("No Green IDAT files were found.")
+}
+# Find corresponding Red IDAT files
+red_files <- sub("_Grn\\.idat\\.gz$", "_Red.idat.gz", green_files)
+# Extract GEO sample identifiers
+idat_gsm <- sub("_.*$", "", basename(green_files))
+
+# Keep only samples having both Green and Red files
+has_pair <- file.exists(red_files)
+green_files <- green_files[has_pair]
+red_files <- red_files[has_pair]
+idat_gsm <- idat_gsm[has_pair]
+cat("\nNumber of complete IDAT pairs:", length(idat_gsm), "\n")
+if (length(idat_gsm) == 0) {
+  stop("No complete Green/Red IDAT pairs were found.")
+}
+if (anyDuplicated(idat_gsm)) {
+  stop("Duplicate GSM identifiers were found among the IDAT files.")
 }
 
-# Load the Infinium data (.idat files)
-fibromethyl_RG <- read.metharray.exp("InfiniumEPIC_Data", extended = TRUE)
+# Match GEO samples with available IDAT files
+common_gsm <- intersect(idat_gsm, rownames(pheno_raw))
+if (length(common_gsm) == 0) {
+  stop("No GEO samples match the available IDAT files.")
+}
+sample_indices <- match(common_gsm, rownames(pheno_raw))
+candidate_diagnosis <- diagnosis[sample_indices]
+candidate_region <- brain_region[sample_indices]
+candidate_treatment <- treatment[sample_indices]
 
-# Load the phenotypic annotation data
-pheno <- read.table("InfiniumEPIC_Data/Phenotypic_Data_Infinium.txt", header = T, sep = "\t")
 
-# Match the samplenames to the phenotypic sample IDs
-sampleNames(fibromethyl_RG) <- substr(sampleNames(fibromethyl_RG), 1, 10)
+# Select eligible samples based on diagnosis, brain region, and treatment
+target_region <- "Entorhinal cortex"
 
-# Add the phenotypic annotation
-rownames(pheno) <- pheno$SampleID
-pData(fibromethyl_RG) <- DataFrame(pheno)
+eligible <- (
+  !is.na(candidate_diagnosis) &
+  !is.na(candidate_region) &
+  !is.na(candidate_treatment) &
+  candidate_region == target_region &
+  candidate_treatment == "BS"
+)
 
-# Subset the data
-fibromethyl_RG <- fibromethyl_RG[, pData(fibromethyl_RG)$Origin %in% c("NAF", "CAF")]
+eligible_gsm <- common_gsm[eligible]
+eligible_diagnosis <- candidate_diagnosis[eligible]
 
-# Change sample names to something more meaningful
-sampleNames(fibromethyl_RG) <- paste(sampleNames(fibromethyl_RG), pData(fibromethyl_RG)$Origin, sep = "_")
+cat("\nEligible samples by diagnosis:\n")
+print(table(eligible_diagnosis))
 
-# Convert RGChannelSetExtended to MethylSet (nopreprocessing)
-fibromethyl_raw <- preprocessRaw(fibromethyl_RG)
+# Separate Alzheimer and control samples
+alzheimer_ids <- eligible_gsm[
+  eligible_diagnosis == "Alzheimer"
+]
+control_ids <- eligible_gsm[
+  eligible_diagnosis == "Control"
+]
 
-# Take a look at the MethylSet
-fibromethyl_raw
+# Select 15 samples in total: 8 Alzheimer and 7 Control
+set.seed(42)
+selected_gsm <- c(
+  sample(alzheimer_ids, 8),
+  sample(control_ids, 7)
+)
+# Retrieve selected phenotypic information
+selected_pheno <- pheno_raw[
+  selected_gsm,
+  ,
+  drop = FALSE
+]
+selected_pheno$Diagnosis <- eligible_diagnosis[
+  match(selected_gsm, eligible_gsm)
+]
+selected_pheno$BrainRegion <- target_region
+selected_pheno$Treatment <- "BS"
 
-head(getB(fibromethyl_raw))
-head(getM(fibromethyl_raw))
+# Verify the number of selected samples
+cat("\nSelected samples by diagnosis:\n")
+print(table(selected_pheno$Diagnosis))
+
+# Copy selected IDAT files
+selected_indices <- match(
+  selected_gsm,
+  idat_gsm
+)
+
+if (anyNA(selected_indices)) {
+  stop("Some selected samples do not have matching IDAT files.")
+}
+
+selected_green <- green_files[selected_indices]
+selected_red <- red_files[selected_indices]
+# Copy compressed files to the output directory
+green_copied <- file.copy(selected_green, output_dir, overwrite = TRUE)
+red_copied <- file.copy(selected_red, output_dir, overwrite = TRUE)
+
+# Decompress IDAT files
+green_gz <- file.path(output_dir, basename(selected_green))
+red_gz <- file.path(output_dir, basename(selected_red))
+for (f in c(green_gz, red_gz)) {
+  if (!file.exists(f)) {
+    stop("Compressed IDAT file not found: ", f)
+  }
+  R.utils::gunzip(
+    filename = f,
+    overwrite = TRUE,
+    remove = TRUE
+  )
+}
+
+# Verify decompressed files
+green_uncompressed <- sub("\\.gz$", "", green_gz)
+red_uncompressed <- sub("\\.gz$", "", red_gz)
+
+# Create sample sheet
+# The Basename must point to the common prefix of
+# the corresponding Green and Red IDAT files.
+sample_sheet <- data.frame(
+  Sample_Name = selected_gsm,
+  Basename = sub(
+    "_Grn\\.idat$",
+    "",
+    green_uncompressed
+  ),
+  stringsAsFactors = FALSE
+)
+cat("\nSample sheet:\n")
+print(sample_sheet)
+
+# Import Idat files
+methylation_RG <- minfi::read.metharray.exp(targets = sample_sheet, extended = TRUE)
+# Assign phenotypic information
+rownames(selected_pheno) <- selected_gsm
+Biobase::pData(methylation_RG) <- S4Vectors::DataFrame(selected_pheno)
+
+# Raw preprocessing of methylation data
+methylation_raw <- minfi::preprocessRaw(methylation_RG)
+cat("\nNumber of samples in raw MethylSet:", ncol(methylation_raw), "\n")
+cat("\nInfinium data successfully imported and preprocessed.\n")
+
+# Check sample distribution
+table(Biobase::pData(methylation_raw)$Diagnosis)
+
+# Check methylation matrix dimensions
+beta_values <- minfi::getBeta(methylation_raw)
+m_values <- getM(methylation_raw)
+
+dim(beta_values)
+dim(m_values)
+
+# Check missing values
+sum(is.na(beta_values))
+sum(is.na(m_values))
+
+# Check beta-value range
+range(beta_values, na.rm = TRUE)
+# Check M-value range
+range(m_values, na.rm = TRUE)
+# Number of missing beta values per sample
+colSums(is.na(beta_values))
+# Number of missing beta values per probe
+missing_per_probe <- rowSums(is.na(beta_values))
+cat(
+  "Number of probes containing missing values:",
+  sum(missing_per_probe > 0),
+  "\n"
+)
+cat(
+  "Percentage of missing beta values:",
+  round(mean(is.na(beta_values)) * 100, 4),
+  "%\n"
+)
+# Check sample distribution
+table(selected_pheno$Diagnosis)
+# Check duplicated probes
+cat(
+  "Duplicated probe identifiers:",
+  sum(duplicated(rownames(beta_values))),
+  "\n"
+)
+```
+
+```{r}
+print(methylation_raw)
+```
+
+```{r}
+head(minfi::getBeta(methylation_raw))
+```
+
+```{r}
+head(getM(methylation_raw))
 ```
 
 ## Phentoypic Sample Annotation
@@ -217,7 +402,7 @@ head(getM(fibromethyl_raw))
 Provide basic sample annotation, including the phenotype of interest and relevant other features (e.g. confounders). Note that this statement is not final: if during analysis you would drop or add a confounder or comparison, this is no problem. Just try do clearly define the initial goal of your analysis.
 
 ```{r}
-pData(fibromethyl_raw)
+pData(methylation_raw)
 ```
 
 # RNAseq data
@@ -263,11 +448,17 @@ When starting from the count data, provide some mapping statistics if available 
 Read in your count data or your kallisto pseudocounts (via tximport) and display the head and dimensions of your (pseudo)count data object.
 
 ```{r}
-ensembl <- useEnsembl(biomart = "ensembl", mirror = "useast")
-ensembl <- useDataset(dataset = "hsapiens_gene_ensembl", mart = ensembl)
+ensembl <- tryCatch(
+  useEnsembl(biomart = "ensembl", dataset = "hsapiens_gene_ensembl", mirror = "www"),
+  error = function(e) {
+    useEnsembl(biomart = "ensembl", dataset = "hsapiens_gene_ensembl")
+  }
+)
 atr <- listAttributes(ensembl)
 head(atr)
+```
 
+```{r}
 annotation <- getBM(
   attributes = c(
     "ensembl_gene_id",
@@ -292,17 +483,13 @@ tx2gene <- dplyr::rename(
   GENEID = ensembl_gene_id
 )
 head(tx2gene)
+```
 
-files <- list.files(
-  "kallisto_quant",
-  pattern = "\\.tsv$"
-)
-
+```{r}
+files <- list.files("kallisto_quant", pattern = "\\.tsv$")
 sample_names <- unlist(strsplit(files, "_"))[c(TRUE, FALSE)]
-
 files <- paste0("kallisto_quant/", files)
 names(files) <- sample_names
-
 sampleTable <- DataFrame(files = files, names = sample_names)
 
 # Import quantification data
@@ -312,11 +499,19 @@ txi <- tximeta(
   skipMeta = TRUE,
   txOut = FALSE,
   tx2gene = tx2gene,
-  ignoreAfterBar = TRUE
+  ignoreTxVersion = TRUE
 )
+```
 
+```{r}
 head(assays(txi)$counts)
+```
+
+```{r}
 dim(assays(txi)$counts)
+```
+
+```{r}
 head(assays(txi)$length)
 ```
 
@@ -325,14 +520,16 @@ head(assays(txi)$length)
 Provide basic sample annotation, including the phenotype of interest and relevant other features (e.g. confounders). Note that this statement is not final: if during analysis you would drop or add a confounder or comparison, this is no problem. Just try do clearly define the initial goal of your analysis.
 
 ```{r}
-pheno_rnaseq <- getGEO(GEO = "GSE159699", getGPL = FALSE)
-pheno_rnaseq <- pData(pheno_rnaseq$GSE159699_series_matrix.txt.gz)
+sra_table <- read.csv("SraRunTable.csv", stringsAsFactors = FALSE)
 
-sra_table <- read.csv("SraRunTable.csv")
+selected_samples <- unique(sra_table[["GEO_Accession..exp."]])
 
-selected_samples <- unique(sra_table$GEO_Accession..exp.) 
+pheno_subset <- sra_table[
+  !duplicated(sra_table[["GEO_Accession..exp."]]),
+  c("GEO_Accession..exp.", "Sample.Name", "source_name", "LibraryLayout", "Organism")
+]
+colnames(pheno_subset) <- c("SampleID", "Sample.Name", "Source", "LibraryLayout", "Organism")
+rownames(pheno_subset) <- pheno_subset$SampleID
 
-pheno_subset <- pheno_rnaseq[rownames(pheno_rnaseq) %in% selected_samples, ]
-
-(pheno_subset[, c("title", "source_name_ch1", "characteristics_ch1")])
+pheno_subset[, c("SampleID", "Sample.Name", "Source", "LibraryLayout", "Organism")]
 ```

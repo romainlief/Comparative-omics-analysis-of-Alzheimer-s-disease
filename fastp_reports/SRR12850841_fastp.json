@@ -32,7 +32,7 @@
 		"too_long_reads": 0
 	},
 	"duplication": {
-		"rate": 0.256234
+		"rate": 0.256236
 	},
 	"adapter_cutting": {
 		"adapter_trimmed_reads": 4174,
