@@ -122,30 +122,51 @@ methylation_N <- norm.quantile(methylation_BC, method = "quantile2")
 ## Quality Control on preprocessed data
 preproQCplot(methylation_N, filename = "PreProQC.jpg")
 
-# OKKKKKKKKKKKKK
-# OKKKKKKKKKKKKK
-# OKKKKKKKKKKKKK
-
-
 ## Differential methylation analysis
 ####################
 
-## Turn categorical variables into factors
-celltype <- factor(pData(fibromethyl_N)$Origin, levels = c("NAF", "CAF"))
-# define your levels with the control group first, then the case group!!
+# Align clinical metadata with the retained samples in M_norm
+pheno_clean <- as.data.frame(pData(methylation_N))
+pheno_clean <- pheno_clean[colnames(M_norm), ]
+stopifnot(all(colnames(M_norm) == rownames(pheno_clean)))
 
-## Fit a linear model on the M-values
-design <- model.matrix(~celltype)
-colnames(design) <- c("Normal", "TumorvsNormal")
-fit <- lmFit(getM(fibromethyl_N), design)
+# Check retained sample counts per diagnostic group
+print(table(pheno_clean$Diagnosis))
 
+# Set reference level ("Control") and format covariates
+pheno_clean$Diagnosis <- factor(pheno_clean$Diagnosis, levels = c("Control", "Alzheimer"))
+pheno_clean$Gender <- factor(pheno_clean$Gender)
+pheno_clean$Age_centered <- pheno_clean$Age - mean(pheno_clean$Age, na.rm = TRUE) # define your levels with the control group first, then the case group!!
+
+# Design matrix adjusting for gender and centered age
+design <- model.matrix(~ Diagnosis + Gender + Age_centered, data = pheno_clean)
+colnames(design)[colnames(design) == "DiagnosisAlzheimer"] <- "AlzheimervsControl"
+
+# Sample weights, linear fit on M-values, and empirical Bayes moderation
+weights <- arrayWeights(M_norm, design = design)
+fit <- lmFit(M_norm, design, weights = weights)
 ## Limma: moderation
-fit2 <- eBayes(fit2) # more robust variance estimates
+fit2 <- eBayes(fit)
 
 # DM results
-LIMMAout <- topTable(fit2, coef = "TumorvsNormal", adjust = "BH", number = Inf)
-head(LIMMAout)
-sum(LIMMAout$adj.P.Val < 0.05)
+LIMMAout <- topTable(fit2, coef = "AlzheimervsControl", adjust = "BH", number = Inf)
+
+# Add mean beta values per group and deltaBeta (Alzheimer minus Control)
+ctrl_idx <- pheno_clean$Diagnosis == "Control"
+ad_idx <- pheno_clean$Diagnosis == "Alzheimer"
+
+LIMMAout$Control_Beta <- rowMeans(betas_norm[rownames(LIMMAout), ctrl_idx, drop = FALSE], na.rm = TRUE)
+LIMMAout$Alzheimer_Beta <- rowMeans(betas_norm[rownames(LIMMAout), ad_idx, drop = FALSE], na.rm = TRUE)
+LIMMAout$deltaBeta <- LIMMAout$Alzheimer_Beta - LIMMAout$Control_Beta
+
+cat("Number of probes with adj.P.Val < 0.05:", sum(LIMMAout$adj.P.Val < 0.05), "\n")
+print(head(LIMMAout))
+
+
+# OKKKKKKKKKKKKK
+# OKKKKKKKKKKKKK
+# OKKKKKKKKKKKKK
+
 
 ## QC of results
 
