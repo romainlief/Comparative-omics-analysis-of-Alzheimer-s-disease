@@ -75,30 +75,24 @@ methylation_raw <- preprocessRaw(methylation_RG)
 # print(head(getB(methylation_raw, offset = 100))) # offset is 100 by default
 # print(head(getM(methylation_raw, offset = 1))) # offset is 1 by default
 
-# OKKKKKKKKKKKKK
-# OKKKKKKKKKKKKK
-# OKKKKKKKKKKKKK
-
 
 ## Quality Control on raw data
 ####################
-
-# Run the function
-rawQCplot(rgset = fibromethyl_RG, methylset = fibromethyl_raw, filename = "RawQC.jpg")
+rawQCplot(rgset = methylation_RG, methylset = methylation_raw, filename = "RawQC.jpg")
 
 
 ## Filtering
 
 # Quality control function
-fibromethyl_QC <- QCinfo(fibromethyl_RG)
+methylation_QC <- QCinfo(methylation_RG)
 
-names(fibromethyl_QC)
-length(fibromethyl_QC$badsample) # bad quality samples
-length(fibromethyl_QC$outlier_sample) # outlier samples
-length(fibromethyl_QC$badCpG) # bad quality probes
+names(methylation_QC)
+length(methylation_QC$badsample) # bad quality samples
+length(methylation_QC$outlier_sample) # outlier samples
+length(methylation_QC$badCpG) # bad quality probes
 
 # NA probes
-NA_CpGs <- is.na(rowSums(getB(fibromethyl_raw))) # using rowSums is more computationally efficient
+NA_CpGs <- is.na(rowSums(getB(methylation_raw))) # using rowSums is more computationally efficient
 sum(NA_CpGs)
 
 NA_CpGs <- names(NA_CpGs)[NA_CpGs]
@@ -109,13 +103,11 @@ NA_CpGs <- names(NA_CpGs)[NA_CpGs]
 
 ## Background correction & dye-bias correction & filtering
 
-?preprocessENmix
-
-fibromethyl_BC <- preprocessENmix(
-    fibromethyl_RG, # RGChannelSetExtended object
+methylation_BC <- preprocessENmix(
+    methylation_RG, # RGChannelSetExtended object
     bgParaEst = "oob", # background correction method
     dyeCorr = "RELIC", # dye-bias correction method
-    QCinfo = fibromethyl_QC, # QC object
+    QCinfo = methylation_QC, # QC object
     exQCsample = TRUE, # exclude bad quality and outlier samples?
     exQCcpg = TRUE, # exclude bad quality probes?
     exSample = NULL, # exclude additional samples
@@ -124,16 +116,15 @@ fibromethyl_BC <- preprocessENmix(
 
 ## Normalisation
 
-?norm.quantile
-
-fibromethyl_N <- norm.quantile(fibromethyl_BC, method = "quantile2")
+methylation_N <- norm.quantile(methylation_BC, method = "quantile2")
 # quantile2 normalizes the combined set of M & U intensities to avoid bias
 
 ## Quality Control on preprocessed data
-####################
+preproQCplot(methylation_N, filename = "PreProQC.jpg")
 
-# Run the function
-preproQCplot(methylset, filename = "PreProQC.jpg")
+# OKKKKKKKKKKKKK
+# OKKKKKKKKKKKKK
+# OKKKKKKKKKKKKK
 
 
 ## Differential methylation analysis
