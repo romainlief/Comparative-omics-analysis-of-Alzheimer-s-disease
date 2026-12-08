@@ -1,2 +1,17 @@
 /DATA
 Human_Transcriptome.idx
+
+# Latex compilation files
+*.log
+*.aux
+*.toc
+*.lof
+*.lot
+*.run.xml
+*.out
+*.fls
+*.bbl
+*.blg
+*.fdb_latexmk
+*-blx.bib
+*.synctex.gz

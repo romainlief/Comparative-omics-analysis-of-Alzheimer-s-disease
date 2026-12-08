@@ -283,6 +283,24 @@ selected_pheno$Treatment <- "BS"
 cat("\nSelected samples by diagnosis:\n")
 print(table(selected_pheno$Diagnosis))
 
+pheno_to_save <- data.frame(
+  SampleID    = selected_gsm,
+  Diagnosis   = selected_pheno$Diagnosis,
+  BrainRegion = selected_pheno$BrainRegion,
+  Treatment   = selected_pheno$Treatment,
+  Age         = as.numeric(gsub("[^0-9.]", "", selected_pheno$`age at death:ch1`)),
+  Gender      = selected_pheno$`gender:ch1`,
+  stringsAsFactors = FALSE
+)
+
+write.table(
+  pheno_to_save,
+  file = file.path(output_dir, "Phenotypic_Data_Infinium.txt"),
+  sep = "\t",
+  row.names = FALSE,
+  quote = FALSE
+)
+
 # Copy selected IDAT files
 selected_indices <- match(
   selected_gsm,

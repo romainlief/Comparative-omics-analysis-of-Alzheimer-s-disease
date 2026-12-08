@@ -1,0 +1,238 @@
+\documentclass[10pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage[a4paper,left=2cm,right=2cm,top=2cm,bottom=2cm]{geometry}
+\usepackage{indentfirst}
+\usepackage{appendix}
+\usepackage{libertine}
+\usepackage{titlesec}
+\usepackage{eso-pic}
+\usepackage{fancyhdr}
+\usepackage{graphicx}
+\usepackage{wrapfig}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{color}
+\usepackage{setspace}
+\usepackage{multicol}
+\usepackage[T1]{fontenc}
+\usepackage[hyphens]{url}
+\usepackage[backend=bibtex,style=alphabetic]{biblatex}
+\addbibresource{bibliography.bib}
+\usepackage{bm}
+\usepackage{enumitem}
+\usepackage{siunitx}
+\usepackage{textcomp}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsfonts}
+\usepackage{amsthm}
+\usepackage{commath}
+\usepackage{cancel}
+\usepackage{pdflscape}
+\usepackage{svg}
+\usepackage[linesnumbered,ruled,vlined]{algorithm2e}
+\usepackage{comment}
+\usepackage{placeins}
+\usepackage{listings}
+\usepackage[linkbordercolor=white]{hyperref}
+\usepackage{glossaries}
+
+\lstset{literate=%
+    {à}{{\`a}}1 {â}{{\^a}}1 {é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {ë}{{\"e}}1 {î}{{\^i}}1 {ï}{{\"i}}1 {ô}{{\^o}}1 {ö}{{\"o}}1 {ù}{{\`u}}1 {û}{{\^u}}1 {ü}{{\"u}}1 {ç}{{\c{c}}}1 {Ç}{{\c{C}}}1{―}{{\textemdash}}1
+    {’}{{'}}1 {‘}{{`}}1 {“}{{``}}1 {”}{{''}}1
+}
+\urlstyle{same}
+\pagestyle{fancy}
+\fancyhead[L]{\leftmark}
+\fancyhead[R]{}
+\renewcommand{\subsectionmark}[1]{}
+
+% Configuration de \subsubsubsection
+\titleclass{\subsubsubsection}{straight}[\subsection]
+\newcounter{subsubsubsection}[subsubsection]
+\renewcommand\thesubsubsubsection{\thesubsubsection.\arabic{subsubsubsection}}
+\renewcommand\theparagraph{\thesubsubsubsection.\arabic{paragraph}}
+
+\titleformat{\subsubsubsection}
+  {\normalfont\normalsize\bfseries}{\thesubsubsubsection}{1em}{}
+\titlespacing*{\subsubsubsection}
+{0pt}{3.25ex plus 1ex minus .2ex}{1.5ex plus .2ex}
+
+\makeatletter
+\renewcommand\paragraph{\@startsection{paragraph}{5}{\z@}%
+  {3.25ex \@plus1ex \@minus.2ex}%
+  {-1em}%
+  {\normalfont\normalsize\bfseries}}
+\renewcommand\subparagraph{\@startsection{subparagraph}{6}{\parindent}%
+  {3.25ex \@plus1ex \@minus .2ex}%
+  {-1em}%
+  {\normalfont\normalsize\bfseries}}
+\def\toclevel@subsubsubsection{4}
+\def\toclevel@paragraph{5}
+\def\toclevel@subparagraph{6} % Correction du doublon ici
+\def\l@subsubsubsection{\@dottedtocline{4}{7em}{4em}}
+\def\l@paragraph{\@dottedtocline{5}{10em}{5em}}
+\def\l@subparagraph{\@dottedtocline{6}{14em}{6em}}
+\makeatother
+
+\setcounter{secnumdepth}{4}
+\setcounter{tocdepth}{4}
+
+\setlength{\headheight}{14.5pt}
+\renewcommand{\baselinestretch}{0.6}
+\renewcommand{\headrulewidth}{1pt}
+\newcommand{\HRule}{\rule{\linewidth}{0.3mm}}
+\newcommand\BackgroundPic{%
+        \put(0,0){%
+                \parbox[b][\paperheight]{\paperwidth}{%
+                        \vfill
+                        \centering
+                        \vfill}}}
+
+% -----------------------------------------------------
+
+\begin{document}
+\AddToShipoutPicture*{\BackgroundPic}
+\begin{titlepage}
+  \begin{sffamily}
+\noindent
+\begin{minipage}{0.32\textwidth}
+    \raggedright
+    \includegraphics[height=2.0cm]{faculty_logo.png}
+\end{minipage}%
+\begin{minipage}{0.32\textwidth}
+    \centering
+    \includegraphics[height=2.0cm]{science.png}
+\end{minipage}%
+\begin{minipage}{0.32\textwidth}
+    \raggedleft
+    \includegraphics[height=2.0cm]{bioscience.png}
+\end{minipage}
+\vspace*{5cm}
+
+  \begin{center}
+
+    % Title
+    \textsc{\huge C003695A - Applied High-throughput Analysis}\\[1cm]
+
+    \HRule \\[0.7cm]
+
+    \textsc{\Huge Bridging methylation and transcription: a comparative omics analysis of Alzheimer’s disease} \\[0.4cm]
+
+    \HRule \\[1.2cm]
+
+    % Author and supervisor
+    \begin{minipage}{0.5\textwidth}
+    \begin{flushleft} \large
+    \emph{Author:}\\
+    Romain \textsc{Liefferinckx} - 02611641\\
+    \end{flushleft}
+    \end{minipage}
+    \begin{minipage}{0.4\textwidth}
+    \begin{flushright} \large
+    \emph{Supervisors:} \\
+     Prof. Dr. Ir. Tim \textsc{De Meyer}\\
+    \emph{Counsellors:} \\
+    Dr. Ir. Louis \textsc{Coussement} \\
+    Ir. Menno \textsc{Van Damme} \\
+    \end{flushright}
+    \end{minipage}
+
+    \vfill
+    % Faculty logo above academic year
+    \includegraphics[height=4.0cm]{logo_UGent.png}\\[1.0cm]
+
+    % Bottom of the page
+    {\large Academic year 2026-2027}
+
+  \end{center}
+
+  \end{sffamily}
+\end{titlepage}
+
+\clearpage
+
+\tableofcontents
+\newpage
+
+% -----------------------------------------------------
+\nocite{*}
+\begin{multicols}{2}
+\section*{Abstract}
+\addcontentsline{toc}{section}{Abstract}
+Alzheimer’s disease is a progressive neurodegenerative disorder driven by complex 
+molecular mechanisms involving both genetic and epigenetic alterations. 
+This study aims to investigate the interplay between DNA methylation and gene 
+expression in the entorhinal cortex of AD patients compared to healthy controls 
+through an integrative multi-omics approach.
+
+TODO
+
+\section{Introduction}
+\subsection{Background and Significance}
+Alzheimer’s disease (AD) is a progressive neurodegenerative 
+disorder characterized by severe cognitive decline and 
+memory loss. Beyond genetic predispositions, epigenetic 
+modifications, particularly alterations in DNA methylation play 
+a critical role in modulating gene expression during the 
+progression of neurodegeneration. 
+Understanding how these epigenetic shifts correlate with 
+transcriptional changes in vulnerable brain regions, 
+such as the entorhinal cortex, is essential for unraveling 
+the complex molecular architecture of the disease.
+
+\subsection{Objectives and Scope}
+The primary goal of this study is to independently 
+analyze and subsequently integrate high-throughput 
+transcriptomic and epigenomic datasets to investigate 
+the molecular mechanisms underlying Alzheimer’s disease. 
+By leveraging publicly available high-throughput omics data 
+from the Gene Expression Omnibus (GEO), 
+this project aims to: 
+Perform quality control, preprocessing, 
+and differential expression analysis on RNA-sequencing 
+data to identify dysregulated genes and pathways in AD.
+Process and analyze DNA methylation microarray data 
+(Infinium 450K) to detect differentially methylated positions 
+(DMPs) and regions associated with disease status.
+Integrate both omics layers at the gene level to examine 
+concordance between promoter/region methylation and 
+transcript abundance, thereby shedding light on epigenetic 
+regulation in the entorhinal cortex during Alzheimer's 
+pathogenesis.
+
+
+\section{Methods}
+This section provides an overview of the methods 
+used to analyze the omics datasets, focusing on the 
+distinct techniques tailored to each data type.
+\subsection{RNA-seq Based Expression Analysis}
+\subsection{Methylation Profiling Analysis}
+\subsection{Integration of Data Sources}
+\subsection{Generative AI}
+
+\section{Results}
+\subsection{RNA-seq Based Expression Analysis}
+\subsection{Methylation Profiling Analysis}
+
+\section{Discussion}
+\subsection{Discussion of Results}
+\subsection{Comparison with original papers}
+\section{Conclusions}
+
+
+
+\newpage
+\glsaddall
+\printglossaries
+
+\newpage
+\printbibliography
+\clearpage
+\end{multicols}
+\onecolumn
+\appendix
+\section*{Appendix}
+\end{document}

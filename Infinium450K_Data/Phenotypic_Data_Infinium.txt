@@ -1,0 +1,16 @@
+SampleID	Diagnosis	BrainRegion	Treatment	Age	Gender
+GSM2818162	Alzheimer	Entorhinal cortex	BS	86	F
+GSM2818200	Alzheimer	Entorhinal cortex	BS	80	M
+GSM2818090	Alzheimer	Entorhinal cortex	BS	85	F
+GSM2818070	Alzheimer	Entorhinal cortex	BS	91	M
+GSM2818182	Alzheimer	Entorhinal cortex	BS	88	M
+GSM2818208	Alzheimer	Entorhinal cortex	BS	83	M
+GSM2818156	Alzheimer	Entorhinal cortex	BS	71	M
+GSM2818086	Alzheimer	Entorhinal cortex	BS	85	M
+GSM2818056	Control	Entorhinal cortex	BS	72	F
+GSM2818036	Control	Entorhinal cortex	BS	80	F
+GSM2818172	Control	Entorhinal cortex	BS	58	M
+GSM2818046	Control	Entorhinal cortex	BS	99	F
+GSM2818100	Control	Entorhinal cortex	BS	97	M
+GSM2818136	Control	Entorhinal cortex	BS	68	M
+GSM2818122	Control	Entorhinal cortex	BS	90	M
