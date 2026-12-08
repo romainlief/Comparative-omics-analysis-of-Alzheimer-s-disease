@@ -163,27 +163,27 @@ cat("Number of probes with adj.P.Val < 0.05:", sum(LIMMAout$adj.P.Val < 0.05), "
 print(head(LIMMAout))
 
 
-# OKKKKKKKKKKKKK
-# OKKKKKKKKKKKKK
-# OKKKKKKKKKKKKK
-
-
 ## QC of results
-
 # Volcano plot
 jpeg("Volcanoplot.jpg")
-volcanoplot(fit2, coef = "TumorvsNormal")
+volcanoplot(fit2, coef = "AlzheimervsControl")
 dev.off()
 
 # MA plot
 jpeg("MAplot.jpg")
-limma::plotMA(fit2, coef = "TumorvsNormal")
+limma::plotMA(fit2, coef = "AlzheimervsControl")
 dev.off()
 
 # p-value histogram
 jpeg("Phist.jpg")
 hist(x = LIMMAout$P.Value)
 dev.off()
+
+
+# OKKKKKKKKKKKKK
+# OKKKKKKKKKKKKK
+# OKKKKKKKKKKKKK
+
 
 ## Check methylation for top results
 
