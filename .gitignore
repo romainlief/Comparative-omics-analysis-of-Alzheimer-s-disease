@@ -1,5 +1,6 @@
 /DATA
 Human_Transcriptome.idx
+.lintr
 
 # Latex compilation files
 *.log

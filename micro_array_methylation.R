@@ -7,7 +7,6 @@ setwd("/Users/romainliefferinckx/RProjects/AHTA-Project-1")
 # BiocManager::install('dplyr', update = F)
 # BiocManager::install('tidyr', update = F)
 
-
 source("utils.R")
 
 ## Import Data
@@ -56,33 +55,29 @@ print(sampleNames(methylation_RG))
 print(dim(methylation_RG))
 print(pData(methylation_RG))
 
-
-# OKKKKKKKKKKKKK
-# OKKKKKKKKKKKKK
-# OKKKKKKKKKKKKK
-
-
 ## Convert RGChannelSetExtended to MethylSet (no preprocessing)
-fibromethyl_raw <- preprocessRaw(fibromethyl_RG)
+methylation_raw <- preprocessRaw(methylation_RG)
 
 ## Take a look at the MethylSet
-fibromethyl_raw
-class(fibromethyl_raw) # object type (MethylSet)
-dim(fibromethyl_raw) # rows: CpGs, cols: samples
-sampleNames(fibromethyl_raw) # or colnames(fibromethyl_raw),  sample IDs
-head(featureNames(fibromethyl_raw)) # or rownames(fibromethyl_raw), CpG IDs
-pData(fibromethyl_raw) # phenotypic data
-head(getAnnotation(fibromethyl_raw)) # probe/gene annotation data
-annotation(fibromethyl_raw) # type of microarray
-assays(fibromethyl_raw) # available numeric data
+# print(methylation_raw)
+# print(class(methylation_raw)) # object type (MethylSet)
+# print(dim(methylation_raw)) # rows: CpGs, cols: samples
+# print(sampleNames(methylation_raw)) # or colnames(methylation_raw),  sample IDs
+# print(head(featureNames(methylation_raw))) # or rownames(methylation_raw), CpG IDs
+# print(pData(methylation_raw)) # phenotypic data
+# print(head(getAnnotation(methylation_raw))) # probe/gene annotation data
+# print(annotation(methylation_raw)) # type of microarray
+# print(assays(methylation_raw)) # available numeric data
+# print(head(getMeth(methylation_raw))) # methylated intensities
+# print(head(getUnmeth(methylation_raw))) # unmethylated intensities
 
-head(getMeth(fibromethyl_raw)) # methylated intensities
-head(getUnmeth(fibromethyl_raw)) # unmethylated intensities
+# ## Take a look at the raw M- and beta-values
+# print(head(getB(methylation_raw, offset = 100))) # offset is 100 by default
+# print(head(getM(methylation_raw, offset = 1))) # offset is 1 by default
 
-
-## Take a look at the raw M- and beta-values
-head(getB(fibromethyl_raw, offset = 100)) # offset is 100 by default
-head(getM(fibromethyl_raw, offset = 1)) # offset is 1 by default
+# OKKKKKKKKKKKKK
+# OKKKKKKKKKKKKK
+# OKKKKKKKKKKKKK
 
 
 ## Quality Control on raw data
