@@ -115,9 +115,11 @@ methylation_BC <- preprocessENmix(
 )
 
 ## Normalisation
-
-methylation_N <- norm.quantile(methylation_BC, method = "quantile2")
 # quantile2 normalizes the combined set of M & U intensities to avoid bias
+methylation_N <- norm.quantile(methylation_BC, method = "quantile2")
+
+betas_norm <- getB(methylation_N)
+M_norm <- getM(methylation_N)
 
 ## Quality Control on preprocessed data
 preproQCplot(methylation_N, filename = "PreProQC.jpg")
@@ -151,17 +153,29 @@ fit2 <- eBayes(fit)
 # DM results
 LIMMAout <- topTable(fit2, coef = "AlzheimervsControl", adjust = "BH", number = Inf)
 
-# Add mean beta values per group and deltaBeta (Alzheimer minus Control)
-ctrl_idx <- pheno_clean$Diagnosis == "Control"
-ad_idx <- pheno_clean$Diagnosis == "Alzheimer"
+## Check methylation for top results
+####################
 
-LIMMAout$Control_Beta <- rowMeans(betas_norm[rownames(LIMMAout), ctrl_idx, drop = FALSE], na.rm = TRUE)
-LIMMAout$Alzheimer_Beta <- rowMeans(betas_norm[rownames(LIMMAout), ad_idx, drop = FALSE], na.rm = TRUE)
-LIMMAout$deltaBeta <- LIMMAout$Alzheimer_Beta - LIMMAout$Control_Beta
+# Check M-values for top results
+print(getM(methylation_N)[rownames(head(LIMMAout)), ])
+# Check beta-values for top results
+print(getB(methylation_N)[rownames(head(LIMMAout)), ])
 
-cat("Number of probes with adj.P.Val < 0.05:", sum(LIMMAout$adj.P.Val < 0.05), "\n")
+
+# Extract sample IDs per diagnostic group from the QC-aligned phenotype table
+ctrl_samples <- rownames(pheno_clean)[pheno_clean$Diagnosis == "Control"]
+ad_samples <- rownames(pheno_clean)[pheno_clean$Diagnosis == "Alzheimer"]
+
+LIMMAout$controlBeta <- rowMeans(betas_norm[rownames(LIMMAout), ctrl_samples, drop = FALSE], na.rm = TRUE)
+LIMMAout$alzheimerBeta <- rowMeans(betas_norm[rownames(LIMMAout), ad_samples, drop = FALSE], na.rm = TRUE)
+LIMMAout$deltaBeta <- LIMMAout$alzheimerBeta - LIMMAout$controlBeta
+
 print(head(LIMMAout))
-
+# Significant DMPs with FDR < 0.05 and |deltaBeta| > 0.05
+cat(
+    "Significant DMPs (adj.P.Val < 0.05 & |deltaBeta| > 0.05):",
+    sum(LIMMAout$adj.P.Val < 0.05 & abs(LIMMAout$deltaBeta) > 0.05, na.rm = TRUE), "\n"
+)
 
 ## QC of results
 # Volcano plot
@@ -180,38 +194,16 @@ hist(x = LIMMAout$P.Value)
 dev.off()
 
 
-# OKKKKKKKKKKKKK
-# OKKKKKKKKKKKKK
-# OKKKKKKKKKKKKK
-
-
-## Check methylation for top results
-
-# Check M-values for top results
-getM(fibromethyl_N)[rownames(head(LIMMAout)), ]
-
-# Check beta-values for top results
-getB(fibromethyl_N)[rownames(head(LIMMAout)), ]
-
-# Add the mean betas of the CAF and NAF group, and their absolute difference
-LIMMAout$normalBeta <- rowMeans(getB(fibromethyl_N)[rownames(LIMMAout), pData(fibromethyl_N)$Origin == "NAF"])
-LIMMAout$tumorBeta <- rowMeans(getB(fibromethyl_N)[rownames(LIMMAout), pData(fibromethyl_N)$Origin == "CAF"])
-LIMMAout$deltaBeta <- LIMMAout$tumorB - LIMMAout$normalB
-head(LIMMAout)
-sum(LIMMAout$adj.P.Val < 0.05 & abs(LIMMAout$deltaBeta) > 0.05)
-
-
 ## Annotation
 ####################
-
 ## Load annotation
-anno <- getAnnotation(fibromethyl_N)
-head(anno)
+anno <- getAnnotation(methylation_N)
+print(head(anno))
 
 ## Check whether all CpGs are present in both sets and that there are no multiple annotations per CpGs
-dim(anno)
-dim(LIMMAout)
-all(rownames(LIMMAout) %in% anno$Name)
+print(dim(anno))
+print(dim(LIMMAout))
+all(rownames(LIMMAout) %in% anno$Name) 
 all(anno$Name %in% rownames(LIMMAout))
 sum(duplicated(anno$Name)) # 0 = no multiples
 
@@ -228,6 +220,9 @@ LIMMAout$CpG_Feature <- anno[, "UCSC_RefGene_Group"][ix] # genomic feature locat
 LIMMAout$CpG_Island <- anno[, "Relation_to_Island"][ix] # CpG island location (island, shelf, shore, open sea)
 head(LIMMAout)
 
+# OKKKKKKKKKKKKK
+# OKKKKKKKKKKKKK
+# OKKKKKKKKKKKKK
 
 ## Gene-level analysis
 ####################
@@ -253,10 +248,13 @@ LIMMAout_gene <- LIMMAout_gene %>%
     distinct() %>%
     as.data.frame()
 
-# Select the most interesting columns
-LIMMAout_gene <- LIMMAout_gene[, c(15, 12, 13, 14, 1, 5, 7, 8, 9)]
+# Select the most interesting columns by name
+LIMMAout_gene <- LIMMAout_gene[, c(
+  "CpG", "Gene_ID", "CpG_Feature", "CpG_Island",
+  "logFC", "P.Value", "adj.P.Val", "controlBeta", "alzheimerBeta", "deltaBeta"
+)]
 
-head(LIMMAout_gene)
+print(head(LIMMAout_gene))
 
 ## Number of DM genes
 sum(LIMMAout$adj.P.Val < 0.05)
