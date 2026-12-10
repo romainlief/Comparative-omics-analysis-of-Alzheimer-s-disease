@@ -3,7 +3,7 @@ library(ENmix)
 library(limma)
 library(dplyr)
 library(tidyr)
-
+library(knitr)
 
 ## Calculate M values
 getM <- function(methylset, offset = 1) {

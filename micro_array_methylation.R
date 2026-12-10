@@ -1,4 +1,5 @@
-setwd("/Users/romainliefferinckx/RProjects/AHTA-Project-1")
+base_dir <- "/Users/romainliefferinckx/RProjects/AHTA-Project-1"
+setwd(base_dir)
 
 # BiocManager::install('minfi', update = F)
 # BiocManager::install('ENmix', update = F)
@@ -203,7 +204,7 @@ print(head(anno))
 ## Check whether all CpGs are present in both sets and that there are no multiple annotations per CpGs
 print(dim(anno))
 print(dim(LIMMAout))
-all(rownames(LIMMAout) %in% anno$Name) 
+all(rownames(LIMMAout) %in% anno$Name)
 all(anno$Name %in% rownames(LIMMAout))
 sum(duplicated(anno$Name)) # 0 = no multiples
 
@@ -220,22 +221,19 @@ LIMMAout$CpG_Feature <- anno[, "UCSC_RefGene_Group"][ix] # genomic feature locat
 LIMMAout$CpG_Island <- anno[, "Relation_to_Island"][ix] # CpG island location (island, shelf, shore, open sea)
 head(LIMMAout)
 
-# OKKKKKKKKKKKKK
-# OKKKKKKKKKKKKK
-# OKKKKKKKKKKKKK
 
 ## Gene-level analysis
 ####################
 
 ## Summarize data on the gene level
 
-# remove CpGs with no gene annotation
+# Remove CpGs with no gene annotation
 LIMMAout_gene <- LIMMAout[LIMMAout$Gene_ID != "" & !is.na(LIMMAout$Gene_ID), ]
 
 # Save CpG rownames (otherwise these are removed in the next step)
 LIMMAout_gene$CpG <- rownames(LIMMAout_gene)
 
-# Separate CpGs with multiple genes/features (this takes a while to run)
+# Separate CpGs with multiple genes/features
 LIMMAout_gene <- LIMMAout_gene %>%
     separate_rows(Gene_ID, CpG_Feature, CpG_Island, sep = ";") %>%
     distinct() %>%
@@ -248,37 +246,142 @@ LIMMAout_gene <- LIMMAout_gene %>%
     distinct() %>%
     as.data.frame()
 
-# Select the most interesting columns by name
+# Select columns by name (safer than numeric indices)
 LIMMAout_gene <- LIMMAout_gene[, c(
-  "CpG", "Gene_ID", "CpG_Feature", "CpG_Island",
-  "logFC", "P.Value", "adj.P.Val", "controlBeta", "alzheimerBeta", "deltaBeta"
+    "CpG", "Gene_ID", "CpG_Feature", "CpG_Island",
+    "logFC", "P.Value", "adj.P.Val", "controlBeta", "alzheimerBeta", "deltaBeta"
 )]
 
 print(head(LIMMAout_gene))
 
-## Number of DM genes
-sum(LIMMAout$adj.P.Val < 0.05)
-length(unique(LIMMAout_gene$Gene_ID))
-length(unique(LIMMAout_gene$Gene_ID[LIMMAout_gene$adj.P.Val < 0.05]))
-length(unique(LIMMAout_gene$Gene_ID[LIMMAout_gene$adj.P.Val < 0.05 & abs(LIMMAout_gene$deltaBeta) > 0.05]))
+## Number of DM probes and genes
+cat("Significant probes (adj.P.Val < 0.05):", sum(LIMMAout$adj.P.Val < 0.05), "\n")
+cat("Total annotated unique genes:", length(unique(LIMMAout_gene$Gene_ID)), "\n")
+cat("DM genes (adj.P.Val < 0.05):", length(unique(LIMMAout_gene$Gene_ID[LIMMAout_gene$adj.P.Val < 0.05])), "\n")
+cat(
+    "DM genes (adj.P.Val < 0.05 & |deltaBeta| > 0.05):",
+    length(unique(LIMMAout_gene$Gene_ID[LIMMAout_gene$adj.P.Val < 0.05 & abs(LIMMAout_gene$deltaBeta) > 0.05])), "\n"
+)
+cat(
+    "Nominal DM genes (P.Value < 0.01 & |deltaBeta| > 0.05):",
+    length(unique(LIMMAout_gene$Gene_ID[LIMMAout_gene$P.Value < 0.01 & abs(LIMMAout_gene$deltaBeta) > 0.05])), "\n"
+)
 
 ## Look for multiple CpGs in the same gene undergoing similar methylation differences
-topgenes <- unique(LIMMAout_gene$Gene_ID)[1:10] # ten most significant genes
+topgenes <- unique(LIMMAout_gene$Gene_ID)[1:10]
 for (gene in topgenes) {
-    LIMMAout_subset <-
-        LIMMAout_gene[(LIMMAout_gene$Gene_ID == gene) &
+    LIMMAout_subset <- LIMMAout_gene[
+        (LIMMAout_gene$Gene_ID == gene) &
             (LIMMAout_gene$adj.P.Val < 0.05) &
-            (abs(LIMMAout_gene$deltaBeta) > 0.05), ]
-    print(LIMMAout_subset)
+            (abs(LIMMAout_gene$deltaBeta) > 0.05),
+    ]
+    if (nrow(LIMMAout_subset) > 0) {
+        print(LIMMAout_subset)
+    }
 }
 
 ## Look for multiple CpGs in promoter regions undergoing similar methylation differences
 LIMMAout_prom <- LIMMAout_gene[grepl("TSS|1stExon", LIMMAout_gene$CpG_Feature), ]
 topgenes_prom <- unique(LIMMAout_prom$Gene_ID)[1:10]
 for (gene in topgenes_prom) {
-    LIMMAout_subset <-
-        LIMMAout_prom[(LIMMAout_prom$Gene_ID == gene) &
+    LIMMAout_subset <- LIMMAout_prom[
+        (LIMMAout_prom$Gene_ID == gene) &
             (LIMMAout_prom$adj.P.Val < 0.05) &
-            (abs(LIMMAout_prom$deltaBeta) > 0.05), ]
-    print(LIMMAout_subset)
+            (abs(LIMMAout_prom$deltaBeta) > 0.05),
+    ]
+    if (nrow(LIMMAout_subset) > 0) {
+        print(LIMMAout_subset)
+    }
 }
+
+## Look for multiple CpGs in promoter regions undergoing similar methylation differences
+LIMMAout_prom <- LIMMAout_gene[grepl("TSS|1stExon", LIMMAout_gene$CpG_Feature), ]
+topgenes_prom <- unique(LIMMAout_prom$Gene_ID)[1:10]
+for (gene in topgenes_prom) {
+    LIMMAout_subset <- LIMMAout_prom[
+        (LIMMAout_prom$Gene_ID == gene) &
+            (LIMMAout_prom$adj.P.Val < 0.05) &
+            (abs(LIMMAout_prom$deltaBeta) > 0.05),
+    ]
+    if (nrow(LIMMAout_subset) > 0) {
+        print(LIMMAout_subset)
+    }
+}
+
+# Strict FDR hits (0 rows in n = 14 cohort)
+print(kable(
+    LIMMAout_gene[LIMMAout_gene$adj.P.Val < 0.05, ],
+    digits = 4,
+    row.names = FALSE,
+    caption = "Differentially methylated probes/genes (adj.P.Val < 0.05)"
+))
+
+# Top exploratory nominal candidates for reporting / downstream analysis
+top_nominal_gene <- head(
+    LIMMAout_gene[
+        !is.na(LIMMAout_gene$P.Value) &
+            !is.na(LIMMAout_gene$deltaBeta) &
+            LIMMAout_gene$P.Value < 0.01 &
+            abs(LIMMAout_gene$deltaBeta) > 0.05,
+    ],
+    15
+)
+
+print(kable(
+    top_nominal_gene,
+    digits = 4,
+    row.names = FALSE,
+    caption = "Top exploratory gene-level methylation candidates (P.Value < 0.01 and |deltaBeta| > 0.05)"
+))
+
+## Export Results for Downstream / Multi-Omics Analysis
+####################
+
+out_dir <- "results_methylation"
+dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
+
+# Ensure CpG probe ID is stored as an explicit column in probe-level table
+LIMMAout_export <- LIMMAout
+LIMMAout_export$CpG <- rownames(LIMMAout_export)
+LIMMAout_export <- LIMMAout_export[, c(
+    "CpG", "Chromosome", "Position", "Gene_ID", "CpG_Feature", "CpG_Island",
+    "logFC", "AveExpr", "t", "P.Value", "adj.P.Val", "B",
+    "controlBeta", "alzheimerBeta", "deltaBeta"
+)]
+
+saveRDS(LIMMAout_export, file = file.path(out_dir, "LIMMAout_probe_level.rds"))
+saveRDS(LIMMAout_gene, file = file.path(out_dir, "LIMMAout_gene_level.rds"))
+saveRDS(betas_norm, file = file.path(out_dir, "betas_norm_matrix.rds"))
+saveRDS(M_norm, file = file.path(out_dir, "M_norm_matrix.rds"))
+saveRDS(pheno_clean, file = file.path(out_dir, "pheno_clean.rds"))
+
+write.table(
+    LIMMAout_export,
+    file = file.path(out_dir, "LIMMAout_probe_level.tsv"),
+    sep = "\t",
+    row.names = FALSE,
+    quote = FALSE
+)
+
+write.table(
+    LIMMAout_gene,
+    file = file.path(out_dir, "LIMMAout_gene_level.tsv"),
+    sep = "\t",
+    row.names = FALSE,
+    quote = FALSE
+)
+
+nominal_candidates <- LIMMAout_gene[
+    !is.na(LIMMAout_gene$P.Value) &
+        !is.na(LIMMAout_gene$deltaBeta) &
+        LIMMAout_gene$P.Value < 0.01 &
+        abs(LIMMAout_gene$deltaBeta) > 0.05,
+]
+
+write.table(
+    nominal_candidates,
+    file = file.path(out_dir, "nominal_DM_candidates_p0.01_dB0.05.tsv"),
+    sep = "\t",
+    row.names = FALSE,
+    quote = FALSE
+)
