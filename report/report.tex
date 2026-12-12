@@ -264,8 +264,58 @@ genes across complementary RNA-seq frameworks and
 compare top hits across methods.
 
 \subsection{Methylation Profiling Analysis}
+\subsection{Methylation Profiling Analysis}
+To begin the methylation array analysis, 
+raw intensity data from \texttt{.idat} files was imported 
+using \texttt{minfi} (\texttt{read.metharray.exp}) 
+and aligned with sample phenotypic annotations. 
+Initial quality control was performed on the raw data, 
+and probe and sample quality metrics were assessed using 
+\texttt{QCinfo} alongside probes containing missing values. 
+Preprocessing was then carried out using \texttt{preprocessENmix} 
+with out-of-band background correction (\texttt{oob}), 
+dye-bias correction (\texttt{RELIC}), 
+and filtering of low-quality samples, low-quality probes, 
+and missing-value probes, followed by quantile 
+normalization (\texttt{norm.quantile} with \texttt{quantile2}).
+
+From the preprocessed and normalized methylation object, 
+$\beta$-values (ranging from 0 to 1) and $M$-values were extracted. 
+Differential methylation between Alzheimer’s disease 
+and control samples was tested on the $M$-values using 
+\texttt{limma} with sample weights (\texttt{arrayWeights}), 
+linear modeling adjusting for \texttt{Gender} and 
+centered \texttt{Age}, empirical Bayes moderation 
+(\texttt{eBayes}), and Benjamini--Hochberg false discovery 
+rate (FDR) adjustment. 
+Group mean $\beta$-values (\texttt{controlBeta} 
+and \texttt{alzheimerBeta}) and their difference 
+(\texttt{deltaBeta}, defined as \texttt{alzheimerBeta} 
+minus \texttt{controlBeta}) were also computed.
+
+Finally, CpG probes were annotated using the 450K array 
+annotation (\texttt{getAnnotation}) and summarized at the gene 
+level by splitting multi-entry gene and feature annotations, 
+grouping by probe and gene symbol, and retaining unique genomic 
+feature and CpG island annotations per CpG--gene pair.
+
 \subsection{Integration of Data Sources}
+The integration of RNA-seq and methylation array data involves 
+comparing the results at the gene level to assess their consistency and 
+robustness. At the gene level, overlaps between differentially 
+expressed genes and genes associated with differentially methylated 
+CpGs are examined using Venn diagrams and set intersections, 
+evaluating both FDR and exploratory nominal thresholds with 
+effect-size cutoffs given the cohort size. 
+Additionally, the consistency of methylation and expression patterns is 
+evaluated across genomic features, noting that promoter hypermethylation 
+classically associates with transcriptional repression while other 
+genomic regions can show more context-dependent relationships.
+
 \subsection{Generative AI}
+During the writing process Gemini 4 Hydrogen was used to
+improve grammar and vocabulary, this in accordance with
+the UGent guidelines regarding generative AI.
 
 \section{Results}
 \subsection{RNA-seq Based Expression Analysis}
