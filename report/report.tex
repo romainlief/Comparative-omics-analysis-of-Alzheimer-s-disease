@@ -162,53 +162,107 @@
 \begin{multicols}{2}
 \section*{Abstract}
 \addcontentsline{toc}{section}{Abstract}
-Alzheimer’s disease is a progressive neurodegenerative disorder driven by complex 
-molecular mechanisms involving both genetic and epigenetic alterations. 
-This study aims to investigate the interplay between DNA methylation and gene 
-expression in the entorhinal cortex of AD patients compared to healthy controls 
-through an integrative multi-omics approach.
-
-TODO
+Alzheimer’s disease is a progressive neurodegenerative disorder characterized by severe cognitive decline 
+and memory loss whose molecular etiology involves complex interactions between transcriptional regulation and epigenetic mechanisms, 
+including DNA methylation. 
+In this study, we perform an integrative analysis of DNA methylation and gene expression profiles comparing Alzheimer’s 
+disease patients and control subjects using two complementary high-throughput technologies: 
+Illumina Infinium HumanMethylation450 BeadChip microarrays and RNA sequencing. 
+Raw sequencing reads were quality-checked, quantified at the transcript level, 
+summarized to the gene level, and analyzed for differential expression, 
+while methylation data were processed and tested for differential methylation at both CpG and gene levels. 
+Finally, gene-level results across both omics layers were integrated to examine shared candidate genes and 
+directional consistency between DNA methylation changes and mRNA expression differences. 
+This work highlights both potential epigenetic–transcriptional candidates in Alzheimer’s disease 
+and the statistical and sample-size constraints that shape multi-omics integration.
 
 \section{Introduction}
-\subsection{Background and Significance}
-Alzheimer’s disease (AD) is a progressive neurodegenerative 
-disorder characterized by severe cognitive decline and 
-memory loss. Beyond genetic predispositions, epigenetic 
-modifications, particularly alterations in DNA methylation play 
-a critical role in modulating gene expression during the 
-progression of neurodegeneration. 
-Understanding how these epigenetic shifts correlate with 
-transcriptional changes in vulnerable brain regions, 
-such as the entorhinal cortex, is essential for unraveling 
-the complex molecular architecture of the disease.
+\subsection{Background and Motivation}
+Alzheimer’s disease (AD) is a progressive neurodegenerative disorder characterized by cognitive 
+decline and neuropathological changes in the brain. As the disease advances, cumulative molecular and cellular 
+alterations increasingly impair neuronal function and network integrity. Due to the progressive nature of
+AD, early diagnosis is crucial to improving long-term outcomes.
 
-\subsection{Objectives and Scope}
-The primary goal of this study is to independently 
-analyze and subsequently integrate high-throughput 
-transcriptomic and epigenomic datasets to investigate 
-the molecular mechanisms underlying Alzheimer’s disease. 
-By leveraging publicly available high-throughput omics data 
-from the Gene Expression Omnibus (GEO), 
-this project aims to: 
-Perform quality control, preprocessing, 
-and differential expression analysis on RNA-sequencing 
-data to identify dysregulated genes and pathways in AD.
-Process and analyze DNA methylation microarray data 
-(Infinium 450K) to detect differentially methylated positions 
-(DMPs) and regions associated with disease status.
-Integrate both omics layers at the gene level to examine 
-concordance between promoter/region methylation and 
-transcript abundance, thereby shedding light on epigenetic 
-regulation in the entorhinal cortex during Alzheimer's 
-pathogenesis.
+The underlying causes of AD remain complex and multifactorial, 
+with genetic, aging, and environmental or lifestyle factors all playing a significant role. 
 
+Epigenetic mechanisms, such as DNA methylation, 
+particularly at CpG sites, can modulate chromatin accessibility and transcriptional activity. 
+Hypermethylated promoters are generally associated with gene repression, whereas variations 
+observed within the gene body or regulatory regions are associated with transcriptional regulation in a more context-dependent manner.
+
+Investigating how DNA methylation patterns relate to mRNA expression changes 
+in AD versus control samples can help clarify regulatory mechanisms associated with the disease.
+
+Integrative multi-omic methods, which combine DNA methylation and RNA sequencing, 
+allow us to determine whether loci with differential methylation coexist with genes exhibiting 
+differential expression within the same biological state. Furthermore, 
+evaluating these two levels separately before integrating them at the gene 
+level allows us to compare signal intensity, directional consistency, 
+and overlap between epigenetic and transcriptomic alterations in AD.
+
+\subsection{Data}
+This report explores the separate analysis and gene-level integration of RNA sequencing and DNA 
+methylation data to study molecular differences between Alzheimer’s disease and control samples. 
+Both datasets (GSE159699 and GSE105109) were obtained from the GEO database.
+
+The first dataset consists of human RNA sequencing data (GSE159699) 
+from lateral temporal lobe frozen postmortem brain tissue, 
+comprising 30 samples in total, of which 15 samples (7 Control and 8 Alzheimer) were selected for analysis. 
+Sequencing was performed as single-end reads on an Illumina NextSeq 500 platform, 
+followed by quality control, pseudo-alignment and transcript quantification, 
+and gene-level summarization.
+
+The second dataset involves human epigenomic data (GSE105109), 
+profiling DNA methylation across CpG sites using the 
+Illumina Infinium HumanMethylation450 BeadChip microarray platform. 
+From the original GEO cohort, 15 bisulfite-treated samples from the entorhinal cortex 
+(8 Alzheimer’s disease and 7 control samples) were initially selected, 
+with 14 samples (7 Alzheimer’s disease and 7 control samples) retained for downstream analysis 
+after excluding one sample due to insufficient quality during preprocessing, 
+profiling DNA methylation patterns that complement the transcriptomic findings.
 
 \section{Methods}
-This section provides an overview of the methods 
+This section provides an overview of the methods
 used to analyze the omics datasets, focusing on the 
 distinct techniques tailored to each data type.
+
 \subsection{RNA-seq Based Expression Analysis}
+To begin the expression analysis, raw single-end reads 
+(mean length approximately 73.5~bp, predominantly 74~bp) 
+for the 15 selected samples (7 Control and 8 Alzheimer’s disease) 
+were obtained from GEO (\texttt{GSE159699}). 
+Initial quality control was conducted to evaluate raw read quality, 
+and any overrepresented adapter sequences or low-quality bases 
+were identified for trimming. Following adapter and quality trimming, 
+a second round of quality control was performed to confirm 
+improvements in read quality prior to quantification.
+
+For transcript quantification, 
+Kallisto was used to pseudo-align reads to a transcriptome 
+index generated from reference transcript sequences and gene annotations, 
+estimating transcript abundances and counts. 
+Next, these transcript-level quantifications were summarized 
+to the gene level using \texttt{tximeta} 
+and a transcript-to-gene mapping (\texttt{tx2gene}) 
+retrieved from Ensembl via \texttt{biomaRt}. 
+Once summarized, lowly expressed genes were filtered out and 
+normalization was performed to account for differences in 
+library size and effective transcript length across samples 
+so that observed expression differences reflect biological 
+rather than technical variations.
+
+For differential expression testing, 
+linear modeling was performed using \texttt{limma-voom}, 
+which transforms count data using precision weights to account 
+for library size differences and stabilize the mean--variance relationship. 
+In addition, differential expression analyses were carried out 
+using \texttt{edgeR} (quasi-likelihood negative binomial model 
+with TMM normalization) and \texttt{DESeq2} 
+(negative binomial generalized linear model) to inspect candidate 
+genes across complementary RNA-seq frameworks and 
+compare top hits across methods.
+
 \subsection{Methylation Profiling Analysis}
 \subsection{Integration of Data Sources}
 \subsection{Generative AI}

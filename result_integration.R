@@ -1,6 +1,6 @@
 base_dir <- "/Users/romainliefferinckx/RProjects/AHTA-Project-1"
 setwd(base_dir)
-BiocManager::install("ggvenn", update = F)
+# BiocManager::install("ggvenn", update = F)
 library(dplyr)
 library(ggvenn)
 library(knitr)

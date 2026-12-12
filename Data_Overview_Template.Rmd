@@ -435,7 +435,7 @@ Single- or paired-end sequencing: single-end
 
 Read length: mean = 73,5 and 74 = the most majority
 
-Samples: Only the 8 out of 30 samples were used for our data analysis.
+Samples: Only the 15 out of 30 samples were used for our data analysis.
 
 ## Quality control on fastQ files
 
