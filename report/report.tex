@@ -318,8 +318,8 @@ improve grammar and vocabulary, this in accordance with
 the UGent guidelines regarding generative AI.
 
 \section{Results}
-This section will first present the results from the in-
-dividual RNA-seq and methylation analyses, followed by
+This section will first present the results from the individual 
+RNA-seq and methylation analyses, followed by
 a comparison of the findings across both datasets. The
 comparison includes an evaluation of overlap at the gene
 level to assess consistency and robustness. Additional details,
@@ -327,6 +327,24 @@ including code and further analysis insights, are provided in
 the appendices.
 
 \subsection{RNA-seq Based Expression Analysis}
+The RNA-seq analysis started by obtaining raw single-end
+(mean length approximately 73.5~bp, predominantly 74~bp) reads from GEO. 
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{../limma_voom/res_limma_Alzheimer_MA.jpg}
+    \caption{MA-plot of log fold changes between expression values in samples from individuals with and without Alzheimer’s disease.}
+    \label{fig:limma_ma}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{../limma_voom/res_limma_Alzheimer_volcano.jpg}
+    \caption{Volcano plot illustrating the significance and magnitude of differential expression in samples from individuals with and without Alzheimer’s disease.}
+    \label{fig:limma_volcano}
+\end{figure}
+
 \subsection{Methylation Profiling Analysis}
 
 \section{Discussion}

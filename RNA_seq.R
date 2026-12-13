@@ -84,9 +84,7 @@ sum(duplicated(rownames(assays(txi)$counts)))
 ######################
 
 
-#########
 # EdgeR #
-#########
 setwd(base_dir)
 dir.create("EdgeR")
 setwd(file.path(base_dir, "EdgeR"))
@@ -206,10 +204,8 @@ for (i in 1:20) {
     dev.off()
 }
 
-##########
-# DESeq2 #
-##########
 
+# DESeq2 #
 
 ## Make an output directory for the output of the DESeq2 analysis and move into it
 setwd(base_dir)
@@ -277,9 +273,7 @@ hist(res_DESeq$pvalue)
 dev.off()
 
 
-##############
 # limma-voom #
-##############
 
 setwd(base_dir)
 
