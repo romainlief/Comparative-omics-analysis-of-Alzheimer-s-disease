@@ -264,7 +264,6 @@ genes across complementary RNA-seq frameworks and
 compare top hits across methods.
 
 \subsection{Methylation Profiling Analysis}
-\subsection{Methylation Profiling Analysis}
 To begin the methylation array analysis, 
 raw intensity data from \texttt{.idat} files was imported 
 using \texttt{minfi} (\texttt{read.metharray.exp}) 
@@ -327,8 +326,63 @@ including code and further analysis insights, are provided in
 the appendices.
 
 \subsection{RNA-seq Based Expression Analysis}
-The RNA-seq analysis started by obtaining raw single-end
-(mean length approximately 73.5~bp, predominantly 74~bp) reads from GEO. 
+The RNA-seq analysis started by obtaining raw single-end reads 
+(mean length approximately 73.5~bp, predominantly 74~bp) from GEO (\texttt{GSE159699}). 
+After quality control, high-quality reads were mapped to a reference transcriptome 
+using Kallisto, providing transcript-level abundance estimates, which were then 
+summarized to the gene level using \texttt{tximeta} and Ensembl annotations 
+(41,615 Ensembl gene IDs across 15 samples, with 649 transcripts missing 
+from \texttt{tx2gene}). 
+To focus the analysis, filtering was performed to remove lowly expressed genes; 
+in the \texttt{limma-voom} workflow, 4,848 genes were retained for downstream testing. 
+Normalized gene expression data, accounting for transcript length and library size differences, 
+was then used for differential expression analysis 
+comparing Alzheimer’s disease (AD) samples against controls.
+
+In the primary \texttt{limma-voom} model, 0 genes reached statistical 
+significance at Benjamini--Hochberg $\text{FDR} < 0.05$ 
+(with \texttt{PPP1R16B} ranking first at 
+$\log\text{FC} = 1.21$, $p = 1.39 \times 10^{-5}$, $\text{FDR} = 0.0673$). 
+For comparison across frameworks, \texttt{edgeR} also yielded 0 significant 
+genes at $\text{FDR} < 0.05$ (\texttt{PPP1R16B} top-ranked, 
+$\log\text{FC} = 1.21$, $\text{FDR} = 0.0845$), 
+whereas \texttt{DESeq2} identified 1 significant gene 
+at $\text{padj} < 0.05$ (\texttt{PPP1R16B}, 
+$\log_2\text{FC} = 1.22$, $\text{padj} = 1.19 \times 10^{-5}$). 
+Positive log fold changes indicate higher expression levels in AD samples 
+compared with controls (e.g., \texttt{PPP1R16B}, \texttt{PDZD2}, 
+\texttt{NUCKS1}), whereas negative values indicate lower expression in AD 
+(e.g., \texttt{HIF1AN}, \texttt{TXNIP}). 
+A summary of the top candidate genes from \texttt{limma-voom} is presented in 
+Table~\ref{tab:rna_top_limma}. 
+The overall distribution of expression changes is shown in the 
+MA-plot (Fig.~\ref{fig:limma_ma}), while the volcano plot (Fig.~\ref{fig:limma_volcano}) 
+highlights the significance and magnitude of these changes. 
+Additional diagnostic plots 
+(library size, MDS, BCV/dispersion estimates, and $p$-value histograms) 
+can be found in the appendices.
+
+\begin{table}[H]
+\centering
+\caption{Top 10 candidate genes from \texttt{limma-voom} differential expression analysis (Alzheimer vs.\ Control, \texttt{GSE159699}). No genes passed the \texttt{FDR < 0.05} threshold.}
+\label{tab:rna_top_limma}
+\begin{tabular}{lrrr}
+\hline
+\textbf{Gene Symbol} & \textbf{logFC} & \textbf{P.Value} & \textbf{FDR (BH)} \\
+\hline
+\texttt{PPP1R16B} & 1.21 & $1.39 \times 10^{-5}$ & 0.0673 \\
+\texttt{PDZD2}    & 0.87 & $3.83 \times 10^{-3}$ & 0.9995 \\
+\texttt{NUCKS1}   & 1.33 & $4.22 \times 10^{-3}$ & 0.9995 \\
+\texttt{CHST12}   & 1.12 & $1.59 \times 10^{-3}$ & 0.9995 \\
+\texttt{TXNIP}    & -1.30 & $2.24 \times 10^{-3}$ & 0.9995 \\
+\texttt{HIF1AN}   & -1.34 & $1.01 \times 10^{-3}$ & 0.9995 \\
+\texttt{ARIH1}    & 1.19 & $4.54 \times 10^{-3}$ & 0.9995 \\
+\texttt{AGRN}     & 1.13 & $7.46 \times 10^{-3}$ & 0.9995 \\
+\texttt{LTBP3}    & 0.96 & $8.01 \times 10^{-3}$ & 0.9995 \\
+\texttt{ILF3}     & 0.81 & $7.40 \times 10^{-3}$ & 0.9995 \\
+\hline
+\end{tabular}
+\end{table}
 
 
 \begin{figure}[H]
@@ -345,13 +399,48 @@ The RNA-seq analysis started by obtaining raw single-end
     \label{fig:limma_volcano}
 \end{figure}
 
+No over-representation analysis (ORA) or 
+KEGG/GO pathway enrichment was performed on the 
+RNA-seq results, as no genes passed the strict 
+$\text{FDR} < 0.05$ cutoff under \texttt{limma-voom} or 
+\texttt{edgeR} in this small cohort ($n = 15$).
+
+
+
 \subsection{Methylation Profiling Analysis}
+Methylation analysis began with raw intensity values from GEO.
+
+TODO
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{../MAplot.jpg}
+    \caption{MA-plot of log fold changes between methylation M-values in smaples from individuals with and without Alzheimer’s disease.}
+    \label{fig:ma}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{../Volcanoplot.jpg}
+    \caption{Volcano plot displaying the significance and magnitude of differential methylation in samples from individuals with and without Alzheimer’s disease.}
+    \label{fig:volcano}
+\end{figure}
+
+\subsection{Integration of Data Sources}
+The integrated analysis at the gene level identified TODO...
 
 \section{Discussion}
-\subsection{Discussion of Results}
-\subsection{Comparison with original papers}
-\section{Conclusions}
+This section begins by discussing the results of RNA-
+seq and methylation analyses individually. Subsequently,
+overlapping genes identified in both datasets are examined.
+TODO Trouver le but de pourquoi on a fait ca et a quoi le comparer (trouver un papier!!!!)
 
+\subsection{Discussion of Results}
+TODO
+\subsection{Comparison with original papers}
+TODO
+\section{Conclusions}
+In conclusion, this study TODO
 
 
 \newpage
@@ -363,6 +452,885 @@ The RNA-seq analysis started by obtaining raw single-end
 \clearpage
 \end{multicols}
 \onecolumn
+
 \appendix
 \section*{Appendix}
+This appendix shows the R code for the RNA sequencing analyis, the methylation profiling analyis and for the integration of the different data.
+
+\subsection{RNA-seq data of ASCs from TODO of healthy individuals and active AD patients}
+\begin{lstlisting}[language=R, frame=single, numbers=left, breaklines=true]
+  base_dir <- "/Users/romainliefferinckx/RProjects/AHTA-Project-1"
+setwd(base_dir)
+
+# BiocManager::install("edgeR", update = F)
+# BiocManager::install("DESeq2", update = F)
+# BiocManager::install("limma", update = F)
+# BiocManager::install("tximport", update = F)
+# BiocManager::install("tximeta", update = F)
+# BiocManager::install("biomaRt", update = F)
+# BiocManager::install("dplyr", update = F)
+
+library(edgeR)
+library(DESeq2)
+library(limma)
+library(tximport)
+library(tximeta)
+library(biomaRt)
+library(dplyr)
+
+
+## Extract transcript annotation
+######################
+
+# Get annotation data
+ensembl <- useMart(
+    biomart = "ENSEMBL_MART_ENSEMBL",
+    dataset = "hsapiens_gene_ensembl"
+)
+
+annotation <- getBM(
+    attributes = c("ensembl_gene_id", "ensembl_transcript_id", "hgnc_symbol"),
+    mart = ensembl
+)
+
+# Select the relevant columns and rename them
+tx2gene <- annotation %>%
+    dplyr::select(TXNAME = ensembl_transcript_id, GENEID = ensembl_gene_id) %>%
+    dplyr::distinct()
+
+print(head(tx2gene))
+
+
+## Load dataset
+######################
+
+## Get tsv file locations
+files <- list.files(file.path(base_dir, "kallisto_quant"), pattern = "\\.tsv$")
+sample_names <- unlist(strsplit(files, "_"))[c(TRUE, FALSE)]
+files <- file.path(base_dir, "kallisto_quant", files)
+names(files) <- sample_names
+
+# Define experimental groups with reference ("Control") first
+group <- factor(
+    rep(c("Control", "Alzheimer"), length.out = length(files)),
+    levels = c("Control", "Alzheimer")
+)
+## Make sample table with tsv file locations and phenotypic data
+sampleTable <- data.frame(files = files, names = sample_names, group = group)
+
+## Load RNAseq data
+txi <- tximeta(
+    sampleTable, # sample table
+    type = "kallisto", # used aligner
+    skipMeta = TRUE, # skip adding metadata, metadata comes from tx2gene
+    txOut = FALSE, # output gene-level data, not transcript-level data
+    tx2gene = tx2gene, # transcript to gene mapping
+    ignoreTxVersion = TRUE, # ignore transcript version in transcript IDs
+    ignoreAfterBar = TRUE # ignore text after bar in transcript names
+)
+
+## Have a look at the data
+print(txi)
+print(colData(txi))
+print(head(assays(txi)$counts))
+print(dim(assays(txi)$counts))
+print(head(assays(txi)$length))
+# contains the effective gene length (mean transcript length for each gene per sample)
+
+## Check for duplicate rows
+sum(duplicated(rownames(assays(txi)$counts)))
+
+
+## Statistical analysis
+######################
+
+
+# EdgeR #
+setwd(base_dir)
+dir.create("EdgeR")
+setwd(file.path(base_dir, "EdgeR"))
+
+## make a DGE list object (internally performs transcript length normalization
+## and TMM library size normalization using offsets)
+y <- makeDGEList(txi)
+print(y)
+
+
+## Filtering
+keep <- filterByExpr(y, group = y$samples$group, min.count = 10)
+summary(keep)
+y <- y[keep, , keep.lib.sizes = FALSE]
+
+# Ensure group factor has "Control" first as reference
+group_vec <- factor(y$samples$group, levels = c("Control", "Alzheimer"))
+
+## Check library sizes
+jpeg("library_sizes_Alzheimer.jpg")
+boxplot(y$samples$lib.size ~ group_vec, xlab = "group", ylab = "library size")
+dev.off()
+wilcox.test(y$samples$lib.size ~ group_vec)
+
+## MDS plot
+jpeg("plotMDS_Alzheimer.jpg")
+par(mar = c(6, 6, 6, 6))
+plotMDS(y, col = as.numeric(as.factor(group_vec)))
+par(xpd = T)
+legend(
+    par("usr")[2] * 1.1,
+    par("usr")[4] * 0.8,
+    levels(group_vec),
+    pch = 16,
+    col = seq_along(levels(group_vec))
+)
+dev.off()
+
+## Differential expression analysis
+
+# Design matrix (Control as reference, Alzheimer as case)
+design <- model.matrix(~group_vec)
+rownames(design) <- colnames(y)
+colnames(design) <- c("Control", "AlzheimervsControl")
+print(design)
+
+# estimate gene-wise, common and trended negative-binomial dispersion
+y <- estimateDisp(y, design)
+
+# Plot trended variance
+jpeg("BCVplot_Alzheimer.jpg")
+plotBCV(y)
+dev.off()
+
+# fit negative-binomial generalized linear model and test differential expression
+fit_edgeR <- glmQLFit(y, design) # quasi-likelihood also estimates uncertainty of the dispersion, moderation using eBayes
+qlf_edgeR <- glmQLFTest(fit_edgeR, coef = "AlzheimervsControl") # F-test
+
+# results
+res_edgeR <- topTags(qlf_edgeR, n = Inf)$table
+print(head(res_edgeR))
+cat("Significant DE genes (FDR < 0.05):", sum(res_edgeR$FDR < 0.05), "\n")
+
+
+## Annotate results with gene symbols
+anno_edgeR <- annotation # gene - transcript annotation from biomaRt
+anno_edgeR$ensembl_transcript_id <- NULL # remove transcript IDs
+anno_edgeR <- unique(anno_edgeR) # remove duplicate rows
+
+# create an index which matches EdgeR output Ids to annotation IDs
+ix <- match(rownames(res_edgeR), anno_edgeR$ensembl_gene_id)
+
+# Add Ensembl ID and Gene Symbol column to edgeR output
+res_edgeR$Ensembl_ID <- anno_edgeR$ensembl_gene_id[ix] # add Ensemble ID to edgeR output
+res_edgeR$Gene_Symbol <- anno_edgeR$hgnc_symbol[ix] # add gene symbol to edgeR output
+print(head(res_edgeR))
+
+## save results
+write.table(res_edgeR, file = "res_edgeR_Alzheimer.txt", col.names = T, row.names = T, sep = "\t", quote = F)
+
+## MA plot
+jpeg("res_edgeR_Alzheimer_MA.jpg")
+with(res_edgeR, plot(logCPM, logFC, pch = 16, cex = 0.2)) # all data points in black
+with(res_edgeR, points(logCPM[FDR < 0.05], logFC[FDR < 0.05], pch = 16, col = "red", cex = 0.6)) # significant loci in red
+abline(0, 0) # show x-axis
+dev.off()
+
+## Volcano plot
+jpeg("res_edgeR_Alzheimer_volcano.jpg")
+with(res_edgeR, plot(logFC, -log10(PValue), pch = 16, cex = 0.2))
+# volcano plot: all data points
+with(res_edgeR, points(logFC[FDR < 0.05], -log10(PValue)[FDR < 0.05], pch = 16, col = "red", cex = 0.6))
+# volcano plot: significant loci
+abline(0, 0)
+# X-axis
+dev.off()
+
+## Pvalue histogram
+jpeg("res_edgeR_Alzheimer_histogram.jpg")
+hist(res_edgeR$PValue)
+dev.off()
+
+## Plot boxplots for top 20 loci (first make the folder where you want to put them!)
+dir.create("Boxplots") # make a directory
+setwd("./Boxplots") # move into the "Boxplots" directory in the current folder
+
+cpms <- cpm(y)
+for (i in 1:20) {
+    counts_part <- as.numeric(cpms[rownames(res_edgeR)[i], ])
+    dat_boxplot <- data.frame(counts = counts_part, group = group)
+    jpeg(paste("boxplot_", i, "_", rownames(res_edgeR)[i], ".jpg", sep = ""))
+    if (!is.na(res_edgeR$Ensembl_ID[i]) && res_edgeR$Ensembl_ID[i] != "") {
+        boxplot(counts ~ group, dat_boxplot, main = paste(rownames(res_edgeR)[i], " (", res_edgeR$Ensembl_ID[i], ")", sep = ""))
+    } else {
+        boxplot(counts ~ group, dat_boxplot, main = paste(rownames(res_edgeR)[i], " (NA)", sep = ""))
+    }
+    dev.off()
+}
+
+
+# DESeq2 #
+
+## Make an output directory for the output of the DESeq2 analysis and move into it
+setwd(base_dir)
+dir.create("DESeq2")
+setwd(file.path(base_dir, "DESeq2"))
+
+## Design
+txi$group <- factor(txi$group, levels = c("Control", "Alzheimer"))
+# define your levels with the control group first, then the case group!!
+
+## Prepare object for DESeq2 analysis
+dds <- DESeqDataSet(txi, ~group)
+
+## Differential expression analysis (internally performs transcript length normalization, library size normalization and filtering)
+dds <- DESeq(dds)
+
+## Plot dispersion estimates
+jpeg("Plot_dispEst_Alzheimer.jpg")
+plotDispEsts(dds)
+dev.off()
+
+## DESeq2 analysis
+res_DESeq <- results(dds, name = "group_Alzheimer_vs_Control")
+print(head(res_DESeq))
+
+## Sort results and removed filtered probes
+res_DESeq_ori <- res_DESeq
+res_DESeq <- res_DESeq[order(res_DESeq$padj), ]
+res_DESeq <- res_DESeq[is.na(res_DESeq$padj) == F, ]
+
+print(head(res_DESeq))
+cat("Significant DE genes (padj < 0.05):", sum(res_DESeq$padj < 0.05), "\n")
+
+## Annotate results with gene symbols
+anno_DESeq <- annotation
+anno_DESeq$ensembl_transcript_id <- NULL # remove transcript IDs
+anno_DESeq <- unique(anno_DESeq) # remove duplicate rows
+
+# create an index which matches DESeq output Ids to annotationS IDs
+ix <- match(rownames(res_DESeq), anno_DESeq$ensembl_gene_id)
+
+# Add Ensembl ID and Gene Symbol column to DESeq output
+res_DESeq$Ensembl_ID <- anno_DESeq$ensembl_gene_id[ix] # add Ensemble ID to DESeq output
+res_DESeq$Gene_Symbol <- anno_DESeq$hgnc_symbol[ix] # add gene symbol to DESeq output
+print(head(res_DESeq))
+
+## save results
+write.table(res_DESeq, file = "res_DESeq_Alzheimer.txt", col.names = T, row.names = T, sep = "\t", quote = F)
+
+## MA plot
+jpeg("res_DESeq_Alzheimer_MA.jpg")
+plotMA(res_DESeq)
+dev.off()
+
+## Volcano plot
+jpeg("res_DESeq_Alzheimer_volcano.jpg")
+with(res_DESeq, plot(log2FoldChange, -log10(pvalue), pch = 16, cex = 0.2))
+with(res_DESeq, points(log2FoldChange[padj < 0.05], -log10(pvalue)[padj < 0.05], pch = 16, col = "red", cex = 0.6))
+abline(0, 0)
+dev.off()
+
+## Pvalue histogram
+jpeg("res_DESeq_Alzheimer_histogram.jpg")
+hist(res_DESeq$pvalue)
+dev.off()
+
+
+# limma-voom #
+
+setwd(base_dir)
+
+## load RNAseq data for limma-voom analysis (tximeta manual)
+txi <- tximeta(
+    sampleTable,
+    type = "kallisto",
+    skipMeta = TRUE,
+    txOut = FALSE,
+    tx2gene = tx2gene,
+    ignoreTxVersion = TRUE,
+    ignoreAfterBar = TRUE,
+    countsFromAbundance = "lengthScaledTPM" # limma expects already transcript-length normalized counts instead of raw counts
+)
+
+# Make a directory for the limma-voom analysis
+dir.create("limma_voom")
+setwd(file.path(base_dir, "limma_voom"))
+
+y <- DGEList(assays(txi)$counts, group = txi$group)
+
+## Filtering
+keep <- filterByExpr(y, group = y$samples$group)
+y <- y[keep, , keep.lib.sizes = FALSE]
+print(summary(keep))
+
+## Calculate TMM normalisation factors
+y <- calcNormFactors(y)
+
+## Make design
+group_voom <- factor(y$sample$group, levels = c("Control", "Alzheimer"))
+# define your levels with the control group first, then the case group!!
+design <- model.matrix(~group_voom)
+rownames(design) <- colnames(y)
+colnames(design) <- c("Control", "AlzheimervsControl")
+print(design)
+
+## Differential expression analysis
+jpeg("voom_Alzheimer.jpg")
+v <- voom(y, design, plot = TRUE)
+dev.off()
+
+fit_limma <- lmFit(v, design)
+fit_limma <- eBayes(fit_limma)
+res_limma <- topTable(fit_limma, coef = "AlzheimervsControl", number = Inf)
+
+print(head(res_limma))
+cat("Significant DE genes (adj.P.Val < 0.05):", sum(res_limma$adj.P.Val < 0.05), "\n")
+
+## Annotate results with gene symbols
+anno_limma <- annotation
+anno_limma$ensembl_transcript_id <- NULL # remove transcript IDs
+anno_limma <- unique(anno_limma) # remove duplicate rows
+
+# create an index which matches limma output Ids to annotation IDs
+ix <- match(rownames(res_limma), anno_limma$ensembl_gene_id)
+
+res_limma$Ensembl_ID <- anno_limma$ensembl_gene_id[ix] # add ensemble ID to edgeR output
+res_limma$Gene_Symbol <- anno_limma$hgnc_symbol[ix] # add gene symbol to edgeR output
+print(head(res_limma))
+
+## save results
+write.table(res_limma, file = "res_limma_Alzheimer.txt", col.names = T, row.names = T, sep = "\t", quote = F)
+
+## MA plot
+jpeg("res_limma_Alzheimer_MA.jpg")
+limma::plotMA(fit_limma)
+dev.off()
+
+## Volcano plot
+jpeg("res_limma_Alzheimer_volcano.jpg")
+limma::volcanoplot(fit_limma, coef = 2)
+dev.off()
+
+## Pvalue histogram
+jpeg("res_limma_Alzheimer_histogram.jpg")
+hist(res_limma$P.Value)
+dev.off()
+
+## Comparison results
+######################
+
+## Top results for all three analyses
+print(head(res_edgeR, 10))
+print(head(res_DESeq, 10))
+print(head(res_limma, 10))
+
+\end{lstlisting}
+TODO mettre tout le code RNA seq ici + tout les graphs
+\subsection{Methylation array data of ASCs from TODO of healthy individuals and patients with active AD}
+\begin{lstlisting}[language=R, frame=single, numbers=left, breaklines=true]
+  base_dir <- "/Users/romainliefferinckx/RProjects/AHTA-Project-1"
+setwd(base_dir)
+
+# BiocManager::install('minfi', update = F)
+# BiocManager::install('ENmix', update = F)
+# BiocManager::install('IlluminaHumanMethylation450kanno.ilmn12.hg19', update = F)
+# BiocManager::install('IlluminaHumanMethylation450kmanifest', update = F)
+# BiocManager::install('dplyr', update = F)
+# BiocManager::install('tidyr', update = F)
+
+source("utils.R")
+
+## Import Data
+####################
+
+## Load the phenotypic annotation data
+pheno <- read.table("Infinium450K_Data/Phenotypic_Data_Infinium.txt", header = T, sep = "\t")
+
+## Load the Infinium data
+methylation_RG <- read.metharray.exp("Infinium450K_Data", extended = TRUE)
+
+## Match the sample names to the phenotypic sample IDs (first 10 characters)
+sampleNames(methylation_RG) <- substr(sampleNames(methylation_RG), 1, 10)
+
+## Reorder the phenotypic data to match the order of the samples in the minfi
+pheno <- pheno[match(sampleNames(methylation_RG), pheno$SampleID), ]
+
+# Make sure that they are in the same order!
+all(sampleNames(methylation_RG) == pheno$SampleID)
+
+## Add the phenotypic annotation to the methylation_RG object
+rownames(pheno) <- pheno$SampleID
+pData(methylation_RG) <- DataFrame(pheno)
+
+## Take a look at your data
+print(methylation_RG)
+
+# print(class(methylation_RG)) # object type (RGChannelSetExtended)
+# print(dim(methylation_RG)) # rows: probes, cols: samples
+# print(sampleNames(methylation_RG)) # or colnames(methylation_RG),  sample IDs
+# print(head(featureNames(methylation_RG))) # or rownames(methylation_RG), probe IDs
+# print(pData(methylation_RG)) # phenotypic data
+# print(head(getAnnotation(methylation_RG))) # probe/gene annotation data
+# print(annotation(methylation_RG)) # type of microarray
+# print(assays(methylation_RG)) # available numeric data
+
+# print(head(getRed(methylation_RG))) # red intensities
+# print(head(getGreen(methylation_RG))) # green intensities
+# print(head(getNBeads(methylation_RG))) # number of beads on the array
+
+## Change sample names
+sampleNames(methylation_RG) <- paste(sampleNames(methylation_RG), pData(methylation_RG)$Diagnosis, sep = "_")
+
+## Take a look at the subset of the data
+print(sampleNames(methylation_RG))
+print(dim(methylation_RG))
+print(pData(methylation_RG))
+
+## Convert RGChannelSetExtended to MethylSet (no preprocessing)
+methylation_raw <- preprocessRaw(methylation_RG)
+
+## Take a look at the MethylSet
+# print(methylation_raw)
+# print(class(methylation_raw)) # object type (MethylSet)
+# print(dim(methylation_raw)) # rows: CpGs, cols: samples
+# print(sampleNames(methylation_raw)) # or colnames(methylation_raw),  sample IDs
+# print(head(featureNames(methylation_raw))) # or rownames(methylation_raw), CpG IDs
+# print(pData(methylation_raw)) # phenotypic data
+# print(head(getAnnotation(methylation_raw))) # probe/gene annotation data
+# print(annotation(methylation_raw)) # type of microarray
+# print(assays(methylation_raw)) # available numeric data
+# print(head(getMeth(methylation_raw))) # methylated intensities
+# print(head(getUnmeth(methylation_raw))) # unmethylated intensities
+
+# ## Take a look at the raw M- and beta-values
+# print(head(getB(methylation_raw, offset = 100))) # offset is 100 by default
+# print(head(getM(methylation_raw, offset = 1))) # offset is 1 by default
+
+
+## Quality Control on raw data
+####################
+rawQCplot(rgset = methylation_RG, methylset = methylation_raw, filename = "RawQC.jpg")
+
+
+## Filtering
+
+# Quality control function
+methylation_QC <- QCinfo(methylation_RG)
+
+names(methylation_QC)
+length(methylation_QC$badsample) # bad quality samples
+length(methylation_QC$outlier_sample) # outlier samples
+length(methylation_QC$badCpG) # bad quality probes
+
+# NA probes
+NA_CpGs <- is.na(rowSums(getB(methylation_raw))) # using rowSums is more computationally efficient
+sum(NA_CpGs)
+
+NA_CpGs <- names(NA_CpGs)[NA_CpGs]
+
+
+## Preprocessing
+####################
+
+## Background correction & dye-bias correction & filtering
+
+methylation_BC <- preprocessENmix(
+    methylation_RG, # RGChannelSetExtended object
+    bgParaEst = "oob", # background correction method
+    dyeCorr = "RELIC", # dye-bias correction method
+    QCinfo = methylation_QC, # QC object
+    exQCsample = TRUE, # exclude bad quality and outlier samples?
+    exQCcpg = TRUE, # exclude bad quality probes?
+    exSample = NULL, # exclude additional samples
+    exCpG = NA_CpGs # exclude additional probes (e.g. NA probes)
+)
+
+## Normalisation
+# quantile2 normalizes the combined set of M & U intensities to avoid bias
+methylation_N <- norm.quantile(methylation_BC, method = "quantile2")
+
+betas_norm <- getB(methylation_N)
+M_norm <- getM(methylation_N)
+
+## Quality Control on preprocessed data
+preproQCplot(methylation_N, filename = "PreProQC.jpg")
+
+## Differential methylation analysis
+####################
+
+# Align clinical metadata with the retained samples in M_norm
+pheno_clean <- as.data.frame(pData(methylation_N))
+pheno_clean <- pheno_clean[colnames(M_norm), ]
+stopifnot(all(colnames(M_norm) == rownames(pheno_clean)))
+
+# Check retained sample counts per diagnostic group
+print(table(pheno_clean$Diagnosis))
+
+# Set reference level ("Control") and format covariates
+pheno_clean$Diagnosis <- factor(pheno_clean$Diagnosis, levels = c("Control", "Alzheimer"))
+pheno_clean$Gender <- factor(pheno_clean$Gender)
+pheno_clean$Age_centered <- pheno_clean$Age - mean(pheno_clean$Age, na.rm = TRUE) # define your levels with the control group first, then the case group!!
+
+# Design matrix adjusting for gender and centered age
+design <- model.matrix(~ Diagnosis + Gender + Age_centered, data = pheno_clean)
+colnames(design)[colnames(design) == "DiagnosisAlzheimer"] <- "AlzheimervsControl"
+
+# Sample weights, linear fit on M-values, and empirical Bayes moderation
+weights <- arrayWeights(M_norm, design = design)
+fit <- lmFit(M_norm, design, weights = weights)
+## Limma: moderation
+fit2 <- eBayes(fit)
+
+# DM results
+LIMMAout <- topTable(fit2, coef = "AlzheimervsControl", adjust = "BH", number = Inf)
+
+## Check methylation for top results
+####################
+
+# Check M-values for top results
+print(getM(methylation_N)[rownames(head(LIMMAout)), ])
+# Check beta-values for top results
+print(getB(methylation_N)[rownames(head(LIMMAout)), ])
+
+
+# Extract sample IDs per diagnostic group from the QC-aligned phenotype table
+ctrl_samples <- rownames(pheno_clean)[pheno_clean$Diagnosis == "Control"]
+ad_samples <- rownames(pheno_clean)[pheno_clean$Diagnosis == "Alzheimer"]
+
+LIMMAout$controlBeta <- rowMeans(betas_norm[rownames(LIMMAout), ctrl_samples, drop = FALSE], na.rm = TRUE)
+LIMMAout$alzheimerBeta <- rowMeans(betas_norm[rownames(LIMMAout), ad_samples, drop = FALSE], na.rm = TRUE)
+LIMMAout$deltaBeta <- LIMMAout$alzheimerBeta - LIMMAout$controlBeta
+
+print(head(LIMMAout))
+# Significant DMPs with FDR < 0.05 and |deltaBeta| > 0.05
+cat(
+    "Significant DMPs (adj.P.Val < 0.05 & |deltaBeta| > 0.05):",
+    sum(LIMMAout$adj.P.Val < 0.05 & abs(LIMMAout$deltaBeta) > 0.05, na.rm = TRUE), "\n"
+)
+
+## QC of results
+# Volcano plot
+jpeg("Volcanoplot.jpg")
+volcanoplot(fit2, coef = "AlzheimervsControl")
+dev.off()
+
+# MA plot
+jpeg("MAplot.jpg")
+limma::plotMA(fit2, coef = "AlzheimervsControl")
+dev.off()
+
+# p-value histogram
+jpeg("Phist.jpg")
+hist(x = LIMMAout$P.Value)
+dev.off()
+
+
+## Annotation
+####################
+## Load annotation
+anno <- getAnnotation(methylation_N)
+print(head(anno))
+
+## Check whether all CpGs are present in both sets and that there are no multiple annotations per CpGs
+print(dim(anno))
+print(dim(LIMMAout))
+all(rownames(LIMMAout) %in% anno$Name)
+all(anno$Name %in% rownames(LIMMAout))
+sum(duplicated(anno$Name)) # 0 = no multiples
+
+## Get matching indices based on CpG names
+ix <- match(rownames(LIMMAout), anno$Name)
+# match only returns the first match, not all matches (if multiple annotations are present)
+
+## Add interesting annotation columns to limma output
+colnames(anno)
+LIMMAout$Chromosome <- anno[, "chr"][ix] # chromosome
+LIMMAout$Position <- anno[, "pos"][ix] # genomic position
+LIMMAout$Gene_ID <- anno[, "UCSC_RefGene_Name"][ix] # gene ID
+LIMMAout$CpG_Feature <- anno[, "UCSC_RefGene_Group"][ix] # genomic feature location (promotor, body, intron, ...)
+LIMMAout$CpG_Island <- anno[, "Relation_to_Island"][ix] # CpG island location (island, shelf, shore, open sea)
+head(LIMMAout)
+
+
+## Gene-level analysis
+####################
+
+## Summarize data on the gene level
+
+# Remove CpGs with no gene annotation
+LIMMAout_gene <- LIMMAout[LIMMAout$Gene_ID != "" & !is.na(LIMMAout$Gene_ID), ]
+
+# Save CpG rownames (otherwise these are removed in the next step)
+LIMMAout_gene$CpG <- rownames(LIMMAout_gene)
+
+# Separate CpGs with multiple genes/features
+LIMMAout_gene <- LIMMAout_gene %>%
+    separate_rows(Gene_ID, CpG_Feature, CpG_Island, sep = ";") %>%
+    distinct() %>%
+    group_by(CpG, Gene_ID) %>%
+    mutate(
+        CpG_Feature = paste(unique(CpG_Feature), collapse = ";"),
+        CpG_Island = paste(unique(CpG_Island), collapse = ";")
+    ) %>%
+    ungroup() %>%
+    distinct() %>%
+    as.data.frame()
+
+# Select columns by name (safer than numeric indices)
+LIMMAout_gene <- LIMMAout_gene[, c(
+    "CpG", "Gene_ID", "CpG_Feature", "CpG_Island",
+    "logFC", "P.Value", "adj.P.Val", "controlBeta", "alzheimerBeta", "deltaBeta"
+)]
+
+print(head(LIMMAout_gene))
+
+## Number of DM probes and genes
+cat("Significant probes (adj.P.Val < 0.05):", sum(LIMMAout$adj.P.Val < 0.05), "\n")
+cat("Total annotated unique genes:", length(unique(LIMMAout_gene$Gene_ID)), "\n")
+cat("DM genes (adj.P.Val < 0.05):", length(unique(LIMMAout_gene$Gene_ID[LIMMAout_gene$adj.P.Val < 0.05])), "\n")
+cat(
+    "DM genes (adj.P.Val < 0.05 & |deltaBeta| > 0.05):",
+    length(unique(LIMMAout_gene$Gene_ID[LIMMAout_gene$adj.P.Val < 0.05 & abs(LIMMAout_gene$deltaBeta) > 0.05])), "\n"
+)
+cat(
+    "Nominal DM genes (P.Value < 0.01 & |deltaBeta| > 0.05):",
+    length(unique(LIMMAout_gene$Gene_ID[LIMMAout_gene$P.Value < 0.01 & abs(LIMMAout_gene$deltaBeta) > 0.05])), "\n"
+)
+
+## Look for multiple CpGs in the same gene undergoing similar methylation differences
+topgenes <- unique(LIMMAout_gene$Gene_ID)[1:10]
+for (gene in topgenes) {
+    LIMMAout_subset <- LIMMAout_gene[
+        (LIMMAout_gene$Gene_ID == gene) &
+            (LIMMAout_gene$adj.P.Val < 0.05) &
+            (abs(LIMMAout_gene$deltaBeta) > 0.05),
+    ]
+    if (nrow(LIMMAout_subset) > 0) {
+        print(LIMMAout_subset)
+    }
+}
+
+## Look for multiple CpGs in promoter regions undergoing similar methylation differences
+LIMMAout_prom <- LIMMAout_gene[grepl("TSS|1stExon", LIMMAout_gene$CpG_Feature), ]
+topgenes_prom <- unique(LIMMAout_prom$Gene_ID)[1:10]
+for (gene in topgenes_prom) {
+    LIMMAout_subset <- LIMMAout_prom[
+        (LIMMAout_prom$Gene_ID == gene) &
+            (LIMMAout_prom$adj.P.Val < 0.05) &
+            (abs(LIMMAout_prom$deltaBeta) > 0.05),
+    ]
+    if (nrow(LIMMAout_subset) > 0) {
+        print(LIMMAout_subset)
+    }
+}
+
+## Look for multiple CpGs in promoter regions undergoing similar methylation differences
+LIMMAout_prom <- LIMMAout_gene[grepl("TSS|1stExon", LIMMAout_gene$CpG_Feature), ]
+topgenes_prom <- unique(LIMMAout_prom$Gene_ID)[1:10]
+for (gene in topgenes_prom) {
+    LIMMAout_subset <- LIMMAout_prom[
+        (LIMMAout_prom$Gene_ID == gene) &
+            (LIMMAout_prom$adj.P.Val < 0.05) &
+            (abs(LIMMAout_prom$deltaBeta) > 0.05),
+    ]
+    if (nrow(LIMMAout_subset) > 0) {
+        print(LIMMAout_subset)
+    }
+}
+
+# Strict FDR hits (0 rows in n = 14 cohort)
+print(kable(
+    LIMMAout_gene[LIMMAout_gene$adj.P.Val < 0.05, ],
+    digits = 4,
+    row.names = FALSE,
+    caption = "Differentially methylated probes/genes (adj.P.Val < 0.05)"
+))
+
+# Top exploratory nominal candidates for reporting / downstream analysis
+top_nominal_gene <- head(
+    LIMMAout_gene[
+        !is.na(LIMMAout_gene$P.Value) &
+            !is.na(LIMMAout_gene$deltaBeta) &
+            LIMMAout_gene$P.Value < 0.01 &
+            abs(LIMMAout_gene$deltaBeta) > 0.05,
+    ],
+    15
+)
+
+print(kable(
+    top_nominal_gene,
+    digits = 4,
+    row.names = FALSE,
+    caption = "Top exploratory gene-level methylation candidates (P.Value < 0.01 and |deltaBeta| > 0.05)"
+))
+
+## Export Results for Downstream / Multi-Omics Analysis
+####################
+
+out_dir <- "results_methylation"
+dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
+
+# Ensure CpG probe ID is stored as an explicit column in probe-level table
+LIMMAout_export <- LIMMAout
+LIMMAout_export$CpG <- rownames(LIMMAout_export)
+LIMMAout_export <- LIMMAout_export[, c(
+    "CpG", "Chromosome", "Position", "Gene_ID", "CpG_Feature", "CpG_Island",
+    "logFC", "AveExpr", "t", "P.Value", "adj.P.Val", "B",
+    "controlBeta", "alzheimerBeta", "deltaBeta"
+)]
+
+saveRDS(LIMMAout_export, file = file.path(out_dir, "LIMMAout_probe_level.rds"))
+saveRDS(LIMMAout_gene, file = file.path(out_dir, "LIMMAout_gene_level.rds"))
+saveRDS(betas_norm, file = file.path(out_dir, "betas_norm_matrix.rds"))
+saveRDS(M_norm, file = file.path(out_dir, "M_norm_matrix.rds"))
+saveRDS(pheno_clean, file = file.path(out_dir, "pheno_clean.rds"))
+
+write.table(
+    LIMMAout_export,
+    file = file.path(out_dir, "LIMMAout_probe_level.tsv"),
+    sep = "\t",
+    row.names = FALSE,
+    quote = FALSE
+)
+
+write.table(
+    LIMMAout_gene,
+    file = file.path(out_dir, "LIMMAout_gene_level.tsv"),
+    sep = "\t",
+    row.names = FALSE,
+    quote = FALSE
+)
+
+nominal_candidates <- LIMMAout_gene[
+    !is.na(LIMMAout_gene$P.Value) &
+        !is.na(LIMMAout_gene$deltaBeta) &
+        LIMMAout_gene$P.Value < 0.01 &
+        abs(LIMMAout_gene$deltaBeta) > 0.05,
+]
+
+write.table(
+    nominal_candidates,
+    file = file.path(out_dir, "nominal_DM_candidates_p0.01_dB0.05.tsv"),
+    sep = "\t",
+    row.names = FALSE,
+    quote = FALSE
+)
+
+\end{lstlisting}
+TODO mettre tout le code microarray ici + tout les graphs
+\subsection{Result integration}
+\begin{lstlisting}[language=R, frame=single, numbers=left, breaklines=true]
+    base_dir <- "/Users/romainliefferinckx/RProjects/AHTA-Project-1"
+setwd(base_dir)
+
+# BiocManager::install("ggvenn", update = F)
+
+library(ggvenn)
+
+# Load results if not already present in the current R environment
+if (!exists("LIMMAout_gene")) {
+    LIMMAout_gene <- readRDS(file.path(base_dir, "results_methylation", "LIMMAout_gene_level.rds"))
+}
+if (!exists("res_edgeR")) {
+    res_edgeR <- read.table(file.path(base_dir, "EdgeR", "res_edgeR_Alzheimer.txt"), header = TRUE, sep = "\t")
+}
+if (!exists("res_DESeq")) {
+    res_DESeq <- read.table(file.path(base_dir, "DESeq2", "res_DESeq_Alzheimer.txt"), header = TRUE, sep = "\t")
+}
+if (!exists("res_limma")) {
+    res_limma <- read.table(file.path(base_dir, "limma_voom", "res_limma_Alzheimer.txt"), header = TRUE, sep = "\t")
+}
+
+# Standardize column names to match the example style (LIMMA_methyl & LIMMA_RNAseq)
+LIMMA_methyl <- LIMMAout_gene %>%
+    rename(Gene_Symbol = Gene_ID) %>%
+    filter(!is.na(Gene_Symbol), Gene_Symbol != "")
+print(head(LIMMA_methyl))
+
+LIMMA_RNAseq <- res_limma %>%
+    filter(!is.na(Gene_Symbol), Gene_Symbol != "")
+print(head(LIMMA_RNAseq))
+# Keep only genes present in both datasets
+present_in_both <- intersect(LIMMA_methyl$Gene_Symbol, LIMMA_RNAseq$Gene_Symbol)
+cat("Number of genes present in both datasets:", length(present_in_both), "\n")
+
+RNAseq_filtered <- LIMMA_RNAseq[which(LIMMA_RNAseq$Gene_Symbol %in% present_in_both), ]
+Methyl_filtered <- LIMMA_methyl[which(LIMMA_methyl$Gene_Symbol %in% present_in_both), ]
+
+RNAseq_filtered <- RNAseq_filtered[order(RNAseq_filtered$Gene_Symbol), ]
+Methyl_filtered <- Methyl_filtered[order(Methyl_filtered$Gene_Symbol), ]
+
+# Separate significant / candidate Gene symbols
+# Note: On this n = 14 cohort, FDR thresholds (adj.P.Val < 0.1 / 0.2) may yield 0 genes,
+# so we also compute nominal exploratory sets right below to ensure non-empty overlap & Venn diagram.
+GENE_RNA_fdr <- unique(RNAseq_filtered$Gene_Symbol[RNAseq_filtered$adj.P.Val < 0.1])
+GENE_methyl_fdr <- unique(Methyl_filtered$Gene_Symbol[Methyl_filtered$adj.P.Val < 0.2])
+
+cat("FDR overlap (adj.P.Val < 0.1 RNA & < 0.2 Methyl):", length(intersect(GENE_methyl_fdr, GENE_RNA_fdr)), "\n")
+
+# Exploratory nominal thresholds (adapted to cohort size)
+GENE_RNA <- unique(RNAseq_filtered$Gene_Symbol[RNAseq_filtered$P.Value < 0.05])
+GENE_methyl <- unique(Methyl_filtered$Gene_Symbol[Methyl_filtered$P.Value < 0.01 & abs(Methyl_filtered$deltaBeta) > 0.05])
+
+# Create and save the Venn diagram
+dir.create("Integration", showWarnings = FALSE)
+
+p_venn <- ggvenn(
+    list(RNA = GENE_RNA, Methyl = GENE_methyl),
+    fill_color = c("#8B2635", "#2B4C7E"),
+    stroke_size = 0.5,
+    set_name_size = 4
+)
+print(p_venn)
+ggsave(file.path(base_dir, "Integration", "venn_RNA_Methyl.jpg"), plot = p_venn, width = 6, height = 5, dpi = 300)
+
+# 5. Inspect overlapping genes and print kable tables
+overlap_genes <- intersect(GENE_methyl, GENE_RNA)
+cat("Overlapping candidate genes (nominal thresholds):", length(overlap_genes), "\n")
+print(overlap_genes)
+
+print(kable(
+    Methyl_filtered[
+        Methyl_filtered$Gene_Symbol %in% overlap_genes &
+            Methyl_filtered$P.Value < 0.01 &
+            abs(Methyl_filtered$deltaBeta) > 0.05,
+    ],
+    digits = 4,
+    row.names = FALSE,
+    caption = "Overlapping Methylation loci (P.Value < 0.01 & |deltaBeta| > 0.05)"
+))
+
+print(kable(
+    RNAseq_filtered[
+        RNAseq_filtered$Gene_Symbol %in% overlap_genes &
+            RNAseq_filtered$P.Value < 0.05,
+    ],
+    digits = 4,
+    row.names = FALSE,
+    caption = "Overlapping RNA-seq genes (limma-voom P.Value < 0.05)"
+))
+
+\end{lstlisting}
+
+
+RNAseq:
+
+
+Methylation array:
+
+
+Look how many gene symbols we have that are present in both datasets:
+
+
+
+Filter datasets for gene symbols that are present in both datasets:
+
+
+Look at the overlap with significant genes in RNAseq and methylation array results:
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{../integration/venn_RNA_Methyl.jpg}
+    \caption{Venn diagram showing the overlap with significant genes in RNAseq and methylation}
+    \label{fig:venn}
+\end{figure}
+
+
 \end{document}
