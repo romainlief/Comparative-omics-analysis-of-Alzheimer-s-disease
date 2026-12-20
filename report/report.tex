@@ -9,6 +9,7 @@
 \usepackage{eso-pic}
 \usepackage{fancyhdr}
 \usepackage{graphicx}
+\usepackage{pdfpages}
 \usepackage{wrapfig}
 \usepackage{float}
 \usepackage{caption}
@@ -406,7 +407,6 @@ $\text{FDR} < 0.05$ cutoff under \texttt{limma-voom} or
 \texttt{edgeR} in this small cohort ($n = 15$).
 
 
-
 \subsection{Methylation Profiling Analysis}
 Methylation analysis began with raw intensity values obtained from GEO 
 (\texttt{GSE105109}, 
@@ -429,8 +429,8 @@ lowest observed $\text{FDR} > 0.94$).
 This absence of statistically significant 
 hits is likely driven by the limited sample size ($n = 14$), 
 which reduces statistical power to detect subtle methylation differences 
-after correction for 468,029 tests—particularly in bulk entorhinal cortex 
-tissue where cell-type heterogeneity can dilute signal—and could also indicate 
+after correction for 468,029 tests particularly in bulk entorhinal cortex 
+tissue where cell-type heterogeneity can dilute signal and could also indicate 
 that transcriptional alterations in AD are partly mediated by other regulatory mechanisms. 
 Positive log fold changes indicate higher methylation levels in the Alzheimer’s disease 
 group relative to controls.
@@ -455,16 +455,49 @@ with raw/preprocessed QC plots and the $p$-value histogram provided in the appen
 \end{figure}
 
 \subsection{Integration of Data Sources}
-The integrated analysis at the gene level identified TODO...
+The integrated analysis at the gene level identified 4,213 common gene symbols across both datasets 
+(\texttt{GSE159699} RNA-seq and \texttt{GSE105109} methylation array). 
+Consistent with the strict statistical framework adopted throughout this study,
+no looser exploratory FDR cutoffs were applied; instead, the Benjamini--Hochberg 
+$\text{FDR} < 0.05$ threshold was maintained (with an additional $|\Delta\beta| > 0.05$ 
+filter for methylation).
+This resulted in 0 significant genes from RNA-seq (\texttt{limma-voom}) 
+and 0 differentially methylated genes from methylation, yielding 0 overlapping genes across modalities. 
+Accordingly, no overlapping-gene table (corresponding to Table~III of the reference layout) 
+or Venn diagram is included in the main text, as the absence of cross-omic hits reflects 
+limited statistical power in these small, independent cohorts rather than a lack of shared gene coverage.
 
 \section{Discussion}
-This section begins by discussing the results of RNA-
-seq and methylation analyses individually. Subsequently,
-overlapping genes identified in both datasets are examined.
-TODO Trouver le but de pourquoi on a fait ca et a quoi le comparer (trouver un papier!!!!)
+This section begins by discussing the individual outcomes of the RNA-seq and 
+DNA methylation analyses under the strict $\text{FDR} < 0.05$ framework. 
+Next, the cross-omic integration results are examined. 
+Finally, limitations regarding comparison with the original GEO studies are noted.
 
 \subsection{Discussion of Results}
-TODO
+Across both modalities, the most striking finding is the near-complete absence of statistically 
+significant features after Benjamini--Hochberg multiple-testing correction. In the primary 
+\texttt{limma-voom} RNA-seq model (\texttt{GSE159699}, $n = 15$), 0 genes passed $\text{FDR} < 0.05$, 
+although \texttt{PPP1R16B} consistently ranked first across pipelines: 
+it approached significance under \texttt{limma-voom} ($\text{FDR} = 0.0673$, $\log\text{FC} = 1.21$) 
+and \texttt{edgeR} ($\text{FDR} = 0.0845$, $\log\text{FC} = 1.21$), and reached significance 
+under \texttt{DESeq2} ($\text{padj} = 1.19 \times 10^{-5}$, $\log_2\text{FC} = 1.22$). 
+Differences across frameworks likely reflect sample-size sensitivity, 
+count-scale/offset handling, and independent filtering rather than a strong global transcriptional shift.
+Among the remaining top-ranked \texttt{limma-voom} candidates (all with $\text{FDR} = 0.9995$), 
+directional trends were split between higher nominal expression in AD samples (e.g., \texttt{PDZD2}, \texttt{NUCKS1}, 
+\texttt{CHST12}) and lower nominal expression (e.g., \texttt{HIF1AN}, \texttt{TXNIP}). 
+Because no gene set passed the strict $\text{FDR} < 0.05$ cutoff in the primary model, 
+pathway enrichment (ORA/KEGG/GO) was omitted from the main results to avoid over-interpreting noise.
+In the methylation analysis (\texttt{GSE105109}, $n = 14$ after QC), 
+0 CpG probes and 0 annotated genes met $\text{FDR} < 0.05$ (with or without $|\Delta\beta| > 0.05$). 
+Unlike a disease-only model, adjusting for \texttt{Gender} and centered \texttt{Age} 
+while correcting across hundreds of thousands of probes leaves limited statistical power in a small cohort. 
+In bulk entorhinal cortex tissue, cellular heterogeneity can further mask subtle locus-specific methylation shifts.
+At the integration level, despite 4,213 shared gene symbols between the RNA-seq and methylation datasets, 
+0 overlapping significant genes were observed at $\text{FDR} < 0.05$. Rather than ruling out epigenetic 
+transcriptional coupling in AD, this null intersection underscores the need for larger, ideally paired 
+(same-donor) cohorts and cautious interpretation of unadjusted rankings.
+
 \subsection{Comparison with original papers}
 TODO
 \section{Conclusions}
@@ -485,11 +518,14 @@ In conclusion, this study TODO
 \addcontentsline{toc}{section}{Appendix}
 \section*{Appendix}
 \markboth{Appendix}{Appendix}
-This appendix shows the R code for the RNA sequencing analyis, the methylation profiling analyis and for the integration of the different data.
+This appendix shows the data overview and the R code for the RNA sequencing analyis, the methylation profiling analyis and for the integration of the different data.
+
+\subsection{Data Overview}
+\includepdf[pages=-]{../ProjectDataOverview.pdf}
 
 \subsection{RNA-seq data of ASCs from TODO of healthy individuals and active AD patients}
 \begin{lstlisting}[language=R, frame=single, numbers=left, breaklines=true]
-  base_dir <- "/Users/romainliefferinckx/RProjects/AHTA-Project-1"
+base_dir <- "/Users/romainliefferinckx/RProjects/AHTA-Project-1"
 setwd(base_dir)
 
 # BiocManager::install("edgeR", update = F)
@@ -853,10 +889,12 @@ print(head(res_DESeq, 10))
 print(head(res_limma, 10))
 
 \end{lstlisting}
+
 TODO mettre tout le code RNA seq ici + tout les graphs
+
 \subsection{Methylation array data of ASCs from TODO of healthy individuals and patients with active AD}
 \begin{lstlisting}[language=R, frame=single, numbers=left, breaklines=true]
-  base_dir <- "/Users/romainliefferinckx/RProjects/AHTA-Project-1"
+base_dir <- "/Users/romainliefferinckx/RProjects/AHTA-Project-1"
 setwd(base_dir)
 
 # BiocManager::install('minfi', update = F)
@@ -1120,10 +1158,6 @@ cat(
     "DM genes (adj.P.Val < 0.05 & |deltaBeta| > 0.05):",
     length(unique(LIMMAout_gene$Gene_ID[LIMMAout_gene$adj.P.Val < 0.05 & abs(LIMMAout_gene$deltaBeta) > 0.05])), "\n"
 )
-cat(
-    "Nominal DM genes (P.Value < 0.01 & |deltaBeta| > 0.05):",
-    length(unique(LIMMAout_gene$Gene_ID[LIMMAout_gene$P.Value < 0.01 & abs(LIMMAout_gene$deltaBeta) > 0.05])), "\n"
-)
 
 ## Look for multiple CpGs in the same gene undergoing similar methylation differences
 topgenes <- unique(LIMMAout_gene$Gene_ID)[1:10]
@@ -1152,19 +1186,6 @@ for (gene in topgenes_prom) {
     }
 }
 
-## Look for multiple CpGs in promoter regions undergoing similar methylation differences
-LIMMAout_prom <- LIMMAout_gene[grepl("TSS|1stExon", LIMMAout_gene$CpG_Feature), ]
-topgenes_prom <- unique(LIMMAout_prom$Gene_ID)[1:10]
-for (gene in topgenes_prom) {
-    LIMMAout_subset <- LIMMAout_prom[
-        (LIMMAout_prom$Gene_ID == gene) &
-            (LIMMAout_prom$adj.P.Val < 0.05) &
-            (abs(LIMMAout_prom$deltaBeta) > 0.05),
-    ]
-    if (nrow(LIMMAout_subset) > 0) {
-        print(LIMMAout_subset)
-    }
-}
 
 # Strict FDR hits (0 rows in n = 14 cohort)
 print(kable(
@@ -1174,22 +1195,21 @@ print(kable(
     caption = "Differentially methylated probes/genes (adj.P.Val < 0.05)"
 ))
 
-# Top exploratory nominal candidates for reporting / downstream analysis
-top_nominal_gene <- head(
+top_fdr_gene <- head(
     LIMMAout_gene[
-        !is.na(LIMMAout_gene$P.Value) &
+        !is.na(LIMMAout_gene$adj.P.Val) &
             !is.na(LIMMAout_gene$deltaBeta) &
-            LIMMAout_gene$P.Value < 0.01 &
+            LIMMAout_gene$adj.P.Val < 0.05 &
             abs(LIMMAout_gene$deltaBeta) > 0.05,
     ],
     15
 )
 
 print(kable(
-    top_nominal_gene,
+    top_fdr_gene,
     digits = 4,
     row.names = FALSE,
-    caption = "Top exploratory gene-level methylation candidates (P.Value < 0.01 and |deltaBeta| > 0.05)"
+    caption = "Differentially methylated genes (adj.P.Val < 0.05 and |deltaBeta| > 0.05)"
 ))
 
 ## Export Results for Downstream / Multi-Omics Analysis
@@ -1229,33 +1249,36 @@ write.table(
     quote = FALSE
 )
 
-nominal_candidates <- LIMMAout_gene[
-    !is.na(LIMMAout_gene$P.Value) &
+sig_candidates <- LIMMAout_gene[
+    !is.na(LIMMAout_gene$adj.P.Val) &
         !is.na(LIMMAout_gene$deltaBeta) &
-        LIMMAout_gene$P.Value < 0.01 &
+        LIMMAout_gene$adj.P.Val < 0.05 &
         abs(LIMMAout_gene$deltaBeta) > 0.05,
 ]
 
 write.table(
-    nominal_candidates,
-    file = file.path(out_dir, "nominal_DM_candidates_p0.01_dB0.05.tsv"),
+    sig_candidates,
+    file = file.path(out_dir, "significant_DM_candidates_fdr0.05_dB0.05.tsv"),
     sep = "\t",
     row.names = FALSE,
     quote = FALSE
 )
-
 \end{lstlisting}
 TODO mettre tout le code microarray ici + tout les graphs
+
 \subsection{Result integration}
 \begin{lstlisting}[language=R, frame=single, numbers=left, breaklines=true]
-    base_dir <- "/Users/romainliefferinckx/RProjects/AHTA-Project-1"
+base_dir <- "/Users/romainliefferinckx/RProjects/AHTA-Project-1"
 setwd(base_dir)
 
-# BiocManager::install("ggvenn", update = F)
+# BiocManager::install("ggvenn", update = FALSE)
 
+library(dplyr)
 library(ggvenn)
+library(knitr)
+library(ggplot2)
 
-# Load results if not already present in the current R environment
+## 1. Load results if not already present in the current R environment
 if (!exists("LIMMAout_gene")) {
     LIMMAout_gene <- readRDS(file.path(base_dir, "results_methylation", "LIMMAout_gene_level.rds"))
 }
@@ -1269,75 +1292,114 @@ if (!exists("res_limma")) {
     res_limma <- read.table(file.path(base_dir, "limma_voom", "res_limma_Alzheimer.txt"), header = TRUE, sep = "\t")
 }
 
-# Standardize column names to match the example style (LIMMA_methyl & LIMMA_RNAseq)
+## 2. Standardize column names and filter non-empty gene symbols
 LIMMA_methyl <- LIMMAout_gene %>%
-    rename(Gene_Symbol = Gene_ID) %>%
-    filter(!is.na(Gene_Symbol), Gene_Symbol != "")
+    dplyr::rename(Gene_Symbol = Gene_ID) %>%
+    dplyr::filter(!is.na(Gene_Symbol), Gene_Symbol != "")
 print(head(LIMMA_methyl))
 
 LIMMA_RNAseq <- res_limma %>%
-    filter(!is.na(Gene_Symbol), Gene_Symbol != "")
+    dplyr::filter(!is.na(Gene_Symbol), Gene_Symbol != "")
 print(head(LIMMA_RNAseq))
-# Keep only genes present in both datasets
+
+## 3. Keep only genes present in both datasets
 present_in_both <- intersect(LIMMA_methyl$Gene_Symbol, LIMMA_RNAseq$Gene_Symbol)
 cat("Number of genes present in both datasets:", length(present_in_both), "\n")
 
-RNAseq_filtered <- LIMMA_RNAseq[which(LIMMA_RNAseq$Gene_Symbol %in% present_in_both), ]
-Methyl_filtered <- LIMMA_methyl[which(LIMMA_methyl$Gene_Symbol %in% present_in_both), ]
+RNAseq_filtered <- LIMMA_RNAseq[LIMMA_RNAseq$Gene_Symbol %in% present_in_both, , drop = FALSE]
+Methyl_filtered <- LIMMA_methyl[LIMMA_methyl$Gene_Symbol %in% present_in_both, , drop = FALSE]
 
-RNAseq_filtered <- RNAseq_filtered[order(RNAseq_filtered$Gene_Symbol), ]
-Methyl_filtered <- Methyl_filtered[order(Methyl_filtered$Gene_Symbol), ]
+RNAseq_filtered <- RNAseq_filtered[order(RNAseq_filtered$Gene_Symbol), , drop = FALSE]
+Methyl_filtered <- Methyl_filtered[order(Methyl_filtered$Gene_Symbol), , drop = FALSE]
 
-# Separate significant / candidate Gene symbols
-# Note: On this n = 14 cohort, FDR thresholds (adj.P.Val < 0.1 / 0.2) may yield 0 genes,
-# so we also compute nominal exploratory sets right below to ensure non-empty overlap & Venn diagram.
-GENE_RNA_fdr <- unique(RNAseq_filtered$Gene_Symbol[RNAseq_filtered$adj.P.Val < 0.1])
-GENE_methyl_fdr <- unique(Methyl_filtered$Gene_Symbol[Methyl_filtered$adj.P.Val < 0.2])
+## 4. Strict FDR < 0.05 gene sets (with |deltaBeta| > 0.05 for methylation)
+GENE_RNA <- unique(RNAseq_filtered$Gene_Symbol[
+    !is.na(RNAseq_filtered$adj.P.Val) & RNAseq_filtered$adj.P.Val < 0.05
+])
 
-cat("FDR overlap (adj.P.Val < 0.1 RNA & < 0.2 Methyl):", length(intersect(GENE_methyl_fdr, GENE_RNA_fdr)), "\n")
+GENE_methyl <- unique(Methyl_filtered$Gene_Symbol[
+    !is.na(Methyl_filtered$adj.P.Val) &
+        !is.na(Methyl_filtered$deltaBeta) &
+        Methyl_filtered$adj.P.Val < 0.05 &
+        abs(Methyl_filtered$deltaBeta) > 0.05
+])
 
-# Exploratory nominal thresholds (adapted to cohort size)
-GENE_RNA <- unique(RNAseq_filtered$Gene_Symbol[RNAseq_filtered$P.Value < 0.05])
-GENE_methyl <- unique(Methyl_filtered$Gene_Symbol[Methyl_filtered$P.Value < 0.01 & abs(Methyl_filtered$deltaBeta) > 0.05])
+cat("Significant RNA-seq genes (adj.P.Val < 0.05):", length(GENE_RNA), "\n")
+cat("Significant Methylation genes (adj.P.Val < 0.05 & |deltaBeta| > 0.05):", length(GENE_methyl), "\n")
 
-# Create and save the Venn diagram
-dir.create("Integration", showWarnings = FALSE)
-
-p_venn <- ggvenn(
-    list(RNA = GENE_RNA, Methyl = GENE_methyl),
-    fill_color = c("#8B2635", "#2B4C7E"),
-    stroke_size = 0.5,
-    set_name_size = 4
-)
-print(p_venn)
-ggsave(file.path(base_dir, "Integration", "venn_RNA_Methyl.jpg"), plot = p_venn, width = 6, height = 5, dpi = 300)
-
-# 5. Inspect overlapping genes and print kable tables
 overlap_genes <- intersect(GENE_methyl, GENE_RNA)
-cat("Overlapping candidate genes (nominal thresholds):", length(overlap_genes), "\n")
+cat("Overlapping genes (FDR < 0.05):", length(overlap_genes), "\n")
 print(overlap_genes)
 
+## 5. Venn diagram (only if both sets are non-empty, otherwise log and skip empty plot)
+out_dir <- file.path(base_dir, "Integration")
+dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
+
+if (length(GENE_RNA) > 0 && length(GENE_methyl) > 0) {
+    p_venn <- ggvenn(
+        list(RNA = GENE_RNA, Methyl = GENE_methyl),
+        fill_color = c("#8B2635", "#2B4C7E"),
+        stroke_size = 0.5,
+        set_name_size = 4
+    )
+    print(p_venn)
+    ggsave(
+        filename = file.path(out_dir, "venn_RNA_Methyl_FDR0.05.jpg"),
+        plot = p_venn,
+        width = 6,
+        height = 5,
+        dpi = 300
+    )
+} else {
+    cat("Skipping Venn diagram: one or both FDR < 0.05 gene sets are empty.\n")
+}
+
+## 6. Overlapping tables (strict FDR < 0.05)
+overlap_methyl_tbl <- Methyl_filtered[
+    Methyl_filtered$Gene_Symbol %in% overlap_genes &
+        !is.na(Methyl_filtered$adj.P.Val) &
+        !is.na(Methyl_filtered$deltaBeta) &
+        Methyl_filtered$adj.P.Val < 0.05 &
+        abs(Methyl_filtered$deltaBeta) > 0.05, ,
+    drop = FALSE
+]
+
+overlap_rna_tbl <- RNAseq_filtered[
+    RNAseq_filtered$Gene_Symbol %in% overlap_genes &
+        !is.na(RNAseq_filtered$adj.P.Val) &
+        RNAseq_filtered$adj.P.Val < 0.05, ,
+    drop = FALSE
+]
+
 print(kable(
-    Methyl_filtered[
-        Methyl_filtered$Gene_Symbol %in% overlap_genes &
-            Methyl_filtered$P.Value < 0.01 &
-            abs(Methyl_filtered$deltaBeta) > 0.05,
-    ],
+    overlap_methyl_tbl,
     digits = 4,
     row.names = FALSE,
-    caption = "Overlapping Methylation loci (P.Value < 0.01 & |deltaBeta| > 0.05)"
+    caption = "Overlapping Methylation loci (adj.P.Val < 0.05 & |deltaBeta| > 0.05)"
 ))
 
 print(kable(
-    RNAseq_filtered[
-        RNAseq_filtered$Gene_Symbol %in% overlap_genes &
-            RNAseq_filtered$P.Value < 0.05,
-    ],
+    overlap_rna_tbl,
     digits = 4,
     row.names = FALSE,
-    caption = "Overlapping RNA-seq genes (limma-voom P.Value < 0.05)"
+    caption = "Overlapping RNA-seq genes (limma-voom adj.P.Val < 0.05)"
 ))
 
+## 7. Export integration summary
+write.table(
+    overlap_methyl_tbl,
+    file = file.path(out_dir, "overlap_methyl_FDR0.05_dB0.05.tsv"),
+    sep = "\t",
+    row.names = FALSE,
+    quote = FALSE
+)
+write.table(
+    overlap_rna_tbl,
+    file = file.path(out_dir, "overlap_rna_FDR0.05.tsv"),
+    sep = "\t",
+    row.names = FALSE,
+    quote = FALSE
+)
 \end{lstlisting}
 
 
@@ -1352,15 +1414,6 @@ Look how many gene symbols we have that are present in both datasets:
 
 
 Filter datasets for gene symbols that are present in both datasets:
-
-
-Look at the overlap with significant genes in RNAseq and methylation array results:
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\linewidth]{../integration/venn_RNA_Methyl.jpg}
-    \caption{Venn diagram showing the overlap with significant genes in RNAseq and methylation}
-    \label{fig:venn}
-\end{figure}
 
 
 \end{document}
