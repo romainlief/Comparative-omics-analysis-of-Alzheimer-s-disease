@@ -408,14 +408,42 @@ $\text{FDR} < 0.05$ cutoff under \texttt{limma-voom} or
 
 
 \subsection{Methylation Profiling Analysis}
-Methylation analysis began with raw intensity values from GEO.
-
-TODO
+Methylation analysis began with raw intensity values obtained from GEO 
+(\texttt{GSE105109}, 
+Infinium HumanMethylation450K). 
+After quality control, probes that failed QC (17,483 CpGs) 
+and low-quality samples were excluded prior to preprocessing, 
+which led to the removal of one sample and left 14 samples 
+(7 Alzheimer’s disease and 7 controls) for downstream analysis.
+The data were then background-corrected (\texttt{oob}), 
+dye-bias-corrected (\texttt{RELIC}), and normalized (\texttt{quantile2}) using 
+\texttt{ENmix}, and analyzed with \texttt{limma} on $M$-values to identify 
+differentially methylated positions across the samples. Unlike a disease-only model, 
+the design matrix adjusted for \texttt{Gender} and centered \texttt{Age} as 
+covariates alongside disease status, while sample quality weights 
+(\texttt{arrayWeights}) were used to assign higher weight to higher-quality samples.
+No CpG sites reached statistical significance at the strict Benjamini--Hochberg threshold ($\text{FDR} < 0.05$), 
+neither before nor after applying the $|\Delta\beta| > 0.05$ filter 
+(0 significant probes and 0 significant genes across 21,155 annotated unique genes; 
+lowest observed $\text{FDR} > 0.94$). 
+This absence of statistically significant 
+hits is likely driven by the limited sample size ($n = 14$), 
+which reduces statistical power to detect subtle methylation differences 
+after correction for 468,029 tests—particularly in bulk entorhinal cortex 
+tissue where cell-type heterogeneity can dilute signal—and could also indicate 
+that transcriptional alterations in AD are partly mediated by other regulatory mechanisms. 
+Positive log fold changes indicate higher methylation levels in the Alzheimer’s disease 
+group relative to controls.
+Because no loci met the strict $\text{FDR} < 0.05$ threshold, 
+no table of significant differentially methylated genes is included in the main text. 
+The overall distribution of methylation changes and test statistics was visualized using an MA-plot 
+(Fig.~\ref{fig:ma}) and a volcano plot (Fig.~\ref{fig:volcano}), 
+with raw/preprocessed QC plots and the $p$-value histogram provided in the appendices.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=\linewidth]{../MAplot.jpg}
-    \caption{MA-plot of log fold changes between methylation M-values in smaples from individuals with and without Alzheimer’s disease.}
+    \caption{MA-plot of log fold changes between methylation M-values in samples from individuals with and without Alzheimer’s disease.}
     \label{fig:ma}
 \end{figure}
 
@@ -454,7 +482,9 @@ In conclusion, this study TODO
 \onecolumn
 
 \appendix
+\addcontentsline{toc}{section}{Appendix}
 \section*{Appendix}
+\markboth{Appendix}{Appendix}
 This appendix shows the R code for the RNA sequencing analyis, the methylation profiling analyis and for the integration of the different data.
 
 \subsection{RNA-seq data of ASCs from TODO of healthy individuals and active AD patients}

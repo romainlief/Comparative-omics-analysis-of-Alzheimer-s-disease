@@ -262,10 +262,6 @@ cat(
     "DM genes (adj.P.Val < 0.05 & |deltaBeta| > 0.05):",
     length(unique(LIMMAout_gene$Gene_ID[LIMMAout_gene$adj.P.Val < 0.05 & abs(LIMMAout_gene$deltaBeta) > 0.05])), "\n"
 )
-cat(
-    "Nominal DM genes (P.Value < 0.01 & |deltaBeta| > 0.05):",
-    length(unique(LIMMAout_gene$Gene_ID[LIMMAout_gene$P.Value < 0.01 & abs(LIMMAout_gene$deltaBeta) > 0.05])), "\n"
-)
 
 ## Look for multiple CpGs in the same gene undergoing similar methylation differences
 topgenes <- unique(LIMMAout_gene$Gene_ID)[1:10]
@@ -294,19 +290,6 @@ for (gene in topgenes_prom) {
     }
 }
 
-## Look for multiple CpGs in promoter regions undergoing similar methylation differences
-LIMMAout_prom <- LIMMAout_gene[grepl("TSS|1stExon", LIMMAout_gene$CpG_Feature), ]
-topgenes_prom <- unique(LIMMAout_prom$Gene_ID)[1:10]
-for (gene in topgenes_prom) {
-    LIMMAout_subset <- LIMMAout_prom[
-        (LIMMAout_prom$Gene_ID == gene) &
-            (LIMMAout_prom$adj.P.Val < 0.05) &
-            (abs(LIMMAout_prom$deltaBeta) > 0.05),
-    ]
-    if (nrow(LIMMAout_subset) > 0) {
-        print(LIMMAout_subset)
-    }
-}
 
 # Strict FDR hits (0 rows in n = 14 cohort)
 print(kable(
@@ -316,22 +299,21 @@ print(kable(
     caption = "Differentially methylated probes/genes (adj.P.Val < 0.05)"
 ))
 
-# Top exploratory nominal candidates for reporting / downstream analysis
-top_nominal_gene <- head(
+top_fdr_gene <- head(
     LIMMAout_gene[
-        !is.na(LIMMAout_gene$P.Value) &
+        !is.na(LIMMAout_gene$adj.P.Val) &
             !is.na(LIMMAout_gene$deltaBeta) &
-            LIMMAout_gene$P.Value < 0.01 &
+            LIMMAout_gene$adj.P.Val < 0.05 &
             abs(LIMMAout_gene$deltaBeta) > 0.05,
     ],
     15
 )
 
 print(kable(
-    top_nominal_gene,
+    top_fdr_gene,
     digits = 4,
     row.names = FALSE,
-    caption = "Top exploratory gene-level methylation candidates (P.Value < 0.01 and |deltaBeta| > 0.05)"
+    caption = "Differentially methylated genes (adj.P.Val < 0.05 and |deltaBeta| > 0.05)"
 ))
 
 ## Export Results for Downstream / Multi-Omics Analysis
@@ -371,16 +353,16 @@ write.table(
     quote = FALSE
 )
 
-nominal_candidates <- LIMMAout_gene[
-    !is.na(LIMMAout_gene$P.Value) &
+sig_candidates <- LIMMAout_gene[
+    !is.na(LIMMAout_gene$adj.P.Val) &
         !is.na(LIMMAout_gene$deltaBeta) &
-        LIMMAout_gene$P.Value < 0.01 &
+        LIMMAout_gene$adj.P.Val < 0.05 &
         abs(LIMMAout_gene$deltaBeta) > 0.05,
 ]
 
 write.table(
-    nominal_candidates,
-    file = file.path(out_dir, "nominal_DM_candidates_p0.01_dB0.05.tsv"),
+    sig_candidates,
+    file = file.path(out_dir, "significant_DM_candidates_fdr0.05_dB0.05.tsv"),
     sep = "\t",
     row.names = FALSE,
     quote = FALSE
