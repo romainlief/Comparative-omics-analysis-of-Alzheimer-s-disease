@@ -499,10 +499,78 @@ transcriptional coupling in AD, this null intersection underscores the need for 
 (same-donor) cohorts and cautious interpretation of unadjusted rankings.
 
 \subsection{Comparison with original papers}
-TODO
-\section{Conclusions}
-In conclusion, this study TODO
+Comparing our re-analysis against the literature associated with 
+both datasets highlights how cohort scope, brain-region selection, 
+and analytical design shape observed signals. 
+For the RNA-seq dataset (\texttt{GSE159699}), 
+the underlying multi-omics study by Nativio et al.
+\ (\textit{Nature Genetics}, 2020) 
+investigated epigenetic and transcriptional alterations in 
+post-mortem human brain tissue in aging and Alzheimer’s disease (AD) 
+\cite{nativio2020}. 
+Because our subset is restricted to 15 Kallisto-quantified 
+samples analyzed under a strict $\text{FDR} < 0.05$ cutoff, 
+we do not attempt a direct numerical match to the full published cohort; 
+rather, the absence of broad $\text{FDR} < 0.05$ 
+hits under \texttt{limma-voom} and \texttt{edgeR} 
+(with only \texttt{PPP1R16B} passing under \texttt{DESeq2}) 
+is consistent with reduced statistical power relative to 
+larger multi-omics studies.
+Related re-analyses using the broader GEO ecosystem 
+further illustrate this scale effect. In particular, 
+the 2023 \textit{International Journal of Molecular Sciences} 
+study examining genetic predisposition to epigenetic changes 
+in AD analyzed differential expression in the lateral temporal 
+lobe (\texttt{GSE153873}, 
+421 upregulated and 434 downregulated genes) 
+to investigate regulatory SNPs and transcription factors 
+\cite{ijms2023_gse153875}. By contrast, our narrower 
+\texttt{limma-voom} analysis of \texttt{GSE159699} did not recover 
+hundreds of significant genes after multiple-testing correction, 
+underscoring sensitivity to sample size, regional framing, 
+and thresholding.
+For the DNA methylation dataset (\texttt{GSE105109}), 
+the associated work by Smith et al.\ addressed a key technical 
+limitation of earlier studies by profiling both DNA methylation and 
+hydroxymethylation in AD \cite{smith_gse105109}. 
+In our filtered subset ($n = 14$ after QC, adjusting for \texttt{Gender} 
+and centered \texttt{Age}), no CpGs survived $\text{FDR} < 0.05$, 
+and we do not report quantitative $\beta$-value comparisons against 
+the original tables. As noted in the 2024 array-based review of 
+human brain DNA methylation in AD 
+(\textit{Neural Regeneration Research}, PMC11090417), 
+cross-study discrepancies are common due to differences in cohorts, 
+brain regions (such as the entorhinal cortex), 
+and analytical pipelines, even for recurrently discussed 
+loci such as \texttt{ANK1} or \texttt{BIN1} 
+\cite{pmc11090417_ad_methylation_review}. 
+Overall, no cross-omic overlap was observed at $\text{FDR} < 0.05$ 
+in our re-analysis, reinforcing that small, 
+independent bulk cohorts primarily constrain 
+detection power rather than contradicting larger 
+published studies.
 
+\section{Conclusions}
+In conclusion, this study highlights the limitations of small, 
+independent bulk cohorts when investigating the molecular basis 
+of (AD) across transcriptomic and epigenetic layers. 
+Under a strict $\text{FDR} < 0.05$ threshold, 
+neither RNA-seq (\texttt{GSE159699}, 
+\texttt{limma-voom}) nor DNA methylation 
+(\texttt{GSE105109}, \texttt{ENmix} + \texttt{limma} 
+adjusted for sex and centered age) 
+yielded statistically significant hits at the gene or probe level, 
+with \texttt{PPP1R16B} standing out primarily as a 
+cross-pipeline candidate rather than a confirmed multi-omic marker. 
+The absence of overlapping significant genes across the 
+4,213 shared symbols further underscores the complexity of AD regulation, 
+suggesting that post-transcriptional mechanisms, 
+cell-type-specific dynamics, and 5mC/5hmC distinctions 
+may be obscured in bulk analyses. Future studies with larger, 
+matched (same-donor) cohorts and single-cell or 
+cell-type-deconvolved profiling will be essential to 
+clarify how epigenetic variation relates to gene 
+expression in AD.
 
 \newpage
 \glsaddall
