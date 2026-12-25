@@ -70,6 +70,7 @@ txi <- tximeta(
 
 ## Have a look at the data
 print(txi)
+print(dim(txi))
 print(colData(txi))
 print(head(assays(txi)$counts))
 print(dim(assays(txi)$counts))
@@ -308,6 +309,7 @@ group_voom <- factor(y$sample$group, levels = c("Control", "Alzheimer"))
 # define your levels with the control group first, then the case group!!
 design <- model.matrix(~group_voom)
 rownames(design) <- colnames(y)
+print(design)
 colnames(design) <- c("Control", "AlzheimervsControl")
 print(design)
 

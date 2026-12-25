@@ -16,6 +16,7 @@
 \usepackage{subcaption}
 \usepackage{color}
 \usepackage{setspace}
+\usepackage{booktabs}
 \usepackage{multicol}
 \usepackage[T1]{fontenc}
 \usepackage[hyphens]{url}
@@ -589,6 +590,68 @@ expression in AD.
 This appendix shows the data overview and the R code for the RNA sequencing analyis, the methylation profiling analyis and for the integration of the different data.
 
 \subsection{Data Overview}
+\begin{lstlisting}[language=R, frame=single, numbers=left, breaklines=true]
+    #!/usr/bin/env bash
+set -euo pipefail
+
+export PATH="/Users/romainliefferinckx/micromamba/envs/bioinfo/bin:$PATH"
+
+echo "Chemin de kallisto : $(which kallisto)"
+
+# Suite de votre script (téléchargement, indexation, quantification...)
+wget -nc https://ftp.ensembl.org/pub/release-110/fasta/homo_sapiens/cdna/Homo_sapiens.GRCh38.cdna.all.fa.gz
+kallisto index -i Human_Transcriptome.idx Homo_sapiens.GRCh38.cdna.all.fa.gz
+rm Homo_sapiens.GRCh38.cdna.all.fa.gz
+
+
+# ... (reste de votre script avec vos échantillons SRR)
+# Créer les dossiers de sortie
+mkdir -p kallisto_logs kallisto_quant fastp_reports
+
+
+# 2. Boucler sur VOS 8 identifiants SRR (issus de SraRunTable.csv)
+for ID in SRR12850830 SRR12850831 SRR12850832 SRR12850833 SRR12850834 SRR12850835 SRR12850836 SRR12850840 SRR12850841 SRR12850843 SRR12850844 SRR12850845 SRR12850846 SRR12850847 SRR12850848
+do 
+    echo "Processing ${ID}"
+  
+    # Téléchargement des 500 000 premiers reads (ou supprimez -X 500000 si vous voulez tout télécharger)
+    parallel-fastq-dump --sra-id ${ID} --threads 4 --outdir . --gzip --split-files -X 500000 
+    
+    # Contrôle qualité et trimming avec fastp (adapté au single-end : ${ID}_1.fastq.gz ou ${ID}.fastq.gz selon le nom généré)
+    # Vérifiez le nom exact du fichier fastq généré par parallel-fastq-dump (souvent ${ID}_1.fastq.gz en single-end)
+    fastp \
+      -i ${ID}_1.fastq.gz \
+      -o ${ID}_trimmed.fastq.gz \
+      --length_required 30 \
+      --qualified_quality_phred 15 \
+      --unqualified_percent_limit 40 \
+      --cut_tail --cut_tail_mean_quality 15 \
+      --html fastp_reports/${ID}.fastp.html \
+      --json fastp_reports/${ID}_fastp.json
+  
+    mkdir -p ${ID}_quant
+
+    # Quantification Kallisto pour du SINGLE-END (pas de -l/-s obligatoires comme en paired-end)
+    kallisto quant \
+      -i Human_Transcriptome.idx \
+      --single -l 200 -s 20 \
+      -o ${ID}_quant \
+      ${ID}_trimmed.fastq.gz \
+      &> kallisto_logs/${ID}_kallisto.log
+
+    # Rassembler les résultats dans le dossier partagé kallisto_quant/
+    mv ${ID}_quant/abundance.tsv kallisto_quant/${ID}_abundance.tsv
+    rm -r ${ID}_quant
+    
+    # Nettoyage des fichiers temporaires
+    rm *.fastq.gz
+    
+done
+
+# Générer le rapport global MultiQC
+multiqc .
+
+\end{lstlisting}
 \includepdf[pages=-]{../ProjectDataOverview.pdf}
 
 \subsection{RNA-seq data of ASCs from TODO of healthy individuals and active AD patients}
@@ -958,7 +1021,188 @@ print(head(res_limma, 10))
 
 \end{lstlisting}
 
-TODO mettre tout le code RNA seq ici + tout les graphs
+\begin{table}[H]
+\centering
+\caption{Transcript-to-gene mapping table (\texttt{tx2gene}) constructed from Ensembl annotation via \texttt{dplyr::select()} and \texttt{dplyr::distinct()} to map transcript IDs (\texttt{TXNAME}) to parent gene IDs (\texttt{GENEID}) for gene-level \texttt{tximport}/\texttt{tximeta} summarization (first six rows shown).}
+\label{tab:tx2gene}
+\begin{tabular}{ll}
+\toprule
+\texttt{TXNAME} & \texttt{GENEID} \\
+\midrule
+\texttt{ENST00000387314} & \texttt{ENSG00000210049} \\
+\texttt{ENST00000389680} & \texttt{ENSG00000211459} \\
+\texttt{ENST00000387342} & \texttt{ENSG00000210077} \\
+\texttt{ENST00000387347} & \texttt{ENSG00000210082} \\
+\texttt{ENST00000386347} & \texttt{ENSG00000209082} \\
+\texttt{ENST00000361390} & \texttt{ENSG00000198888} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Dimensions of the gene-level summarized object (\texttt{txi}), showing the number of genes (rows) and samples (columns).}\label{tab:dim_txi}
+\begin{tabular}{ll}
+\toprule
+\texttt{Genes (rows)} & \texttt{Samples (columns)} \\
+\midrule
+\texttt{41615} & \texttt{15} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Summary of \texttt{filterByExpr()} gene filtering on the \texttt{DGEList} object (\texttt{y}), showing the number of genes excluded (\texttt{FALSE}) and retained (\texttt{TRUE}) for downstream differential expression analysis.}
+\label{tab:filter_by_expr}
+\begin{tabular}{ccc}
+\toprule
+\texttt{Mode} & \texttt{FALSE} & \texttt{TRUE} \\
+\midrule
+\texttt{logical} & \texttt{36767} & \texttt{4848} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\linewidth]{../EdgeR/plotMDS_Alzheimer.jpg}
+\caption{MDS plot of log fold-change distances across filtered \texttt{GSE159699} RNA-seq samples (leading dimensions~1 and~2 explain 19\% and~11\% of variance, respectively), showing partial overlap between Alzheimer's disease and control groups.}
+\label{fig:mds_alzheimer}
+\end{figure}
+
+
+\begin{table}[H]
+\centering
+\caption{Design matrix generated by \texttt{model.matrix(\textasciitilde group\_voom)} for the \texttt{limma-voom} differential expression analysis (\texttt{contr.treatment}, with \texttt{Control} as the reference level and \texttt{group\_voomAlzheimer} representing the \texttt{Alzheimer} vs.\ \texttt{Control} contrast).}
+\label{tab:design_matrix_voom}
+\begin{tabular}{lcc}
+\toprule
+Sample & \texttt{(Intercept)} & \texttt{group\_voomAlzheimer} \\
+\midrule
+\texttt{SRR12850830} & 1 & 0 \\
+\texttt{SRR12850831} & 1 & 1 \\
+\texttt{SRR12850832} & 1 & 0 \\
+\texttt{SRR12850833} & 1 & 1 \\
+\texttt{SRR12850834} & 1 & 0 \\
+\texttt{SRR12850835} & 1 & 1 \\
+\texttt{SRR12850836} & 1 & 0 \\
+\texttt{SRR12850840} & 1 & 1 \\
+\texttt{SRR12850841} & 1 & 0 \\
+\texttt{SRR12850843} & 1 & 1 \\
+\texttt{SRR12850844} & 1 & 0 \\
+\texttt{SRR12850845} & 1 & 1 \\
+\texttt{SRR12850846} & 1 & 0 \\
+\texttt{SRR12850847} & 1 & 1 \\
+\texttt{SRR12850848} & 1 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\linewidth]{../limma_voom/voom_Alzheimer.jpg}
+\caption{Mean-variance trend plot generated by \texttt{limma::voom()} for the filtered \texttt{GSE159699} RNA-seq dataset, relating average log-expression (logCPM) to the square root of the residual standard deviation. The red curve represents the fitted trend used to derive observation-level precision weights for linear modeling.}
+\label{fig:voom_plot_alzheimer}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Top six genes from the \texttt{limma-voom} differential expression analysis (\texttt{Alzheimer} vs.\ \texttt{Control}) on \texttt{GSE159699}, ranked by moderated statistics (\texttt{topTable()}); no gene passes $\text{FDR} < 0.05$.}
+\label{tab:top_limma_voom}
+\begin{tabular}{lrrrrrr}
+\toprule
+Ensembl ID & \texttt{logFC} & \texttt{AveExpr} & \texttt{t} & \texttt{P.Value} & \texttt{adj.P.Val} & \texttt{B} \\
+\midrule
+\texttt{ENSG00000101445} & 1.211 & 8.472 & 5.592 & $1.39 \times 10^{-5}$ & 0.067 & $-3.411$ \\
+\texttt{ENSG00000133401} & 0.866 & 8.800 & 3.242 & $3.83 \times 10^{-3}$ & 0.999 & $-3.980$ \\
+\texttt{ENSG00000069275} & 1.330 & 8.771 & 3.200 & $4.22 \times 10^{-3}$ & 0.999 & $-3.996$ \\
+\texttt{ENSG00000136213} & 1.121 & 6.934 & 3.613 & $1.59 \times 10^{-3}$ & 0.999 & $-4.044$ \\
+\texttt{ENSG00000265972} & $-1.299$ & 7.318 & $-3.468$ & $2.24 \times 10^{-3}$ & 0.999 & $-4.056$ \\
+\texttt{ENSG00000166135} & $-1.336$ & 6.725 & $-3.801$ & $1.01 \times 10^{-3}$ & 0.999 & $-4.071$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Significant DE genes (adj.P.Val < 0.05): 0 
+
+\begin{table}[H]
+\centering
+\caption{Annotated top six genes from the \texttt{limma-voom} differential expression analysis (\texttt{Alzheimer} vs.\ \texttt{Control}) on \texttt{GSE159699}, ranked by moderated statistics (\texttt{topTable()} after \texttt{biomaRt} HGNC symbol annotation); no gene passes $\text{FDR} < 0.05$.}
+\label{tab:top_limma_voom_annotated}
+\begin{tabular}{llrrrrrr}
+\toprule
+Gene Symbol & Ensembl ID & \texttt{logFC} & \texttt{AveExpr} & \texttt{t} & \texttt{P.Value} & \texttt{adj.P.Val} & \texttt{B} \\
+\midrule
+\texttt{PPP1R16B} & \texttt{ENSG00000101445} & 1.211 & 8.472 & 5.592 & $1.39 \times 10^{-5}$ & 0.067 & $-3.411$ \\
+\texttt{PDZD2}    & \texttt{ENSG00000133401} & 0.866 & 8.800 & 3.242 & $3.83 \times 10^{-3}$ & 0.999 & $-3.980$ \\
+\texttt{NUCKS1}   & \texttt{ENSG00000069275} & 1.330 & 8.771 & 3.200 & $4.22 \times 10^{-3}$ & 0.999 & $-3.996$ \\
+\texttt{CHST12}   & \texttt{ENSG00000136213} & 1.121 & 6.934 & 3.613 & $1.59 \times 10^{-3}$ & 0.999 & $-4.044$ \\
+\texttt{TXNIP}    & \texttt{ENSG00000265972} & $-1.299$ & 7.318 & $-3.468$ & $2.24 \times 10^{-3}$ & 0.999 & $-4.056$ \\
+\texttt{HIF1AN}   & \texttt{ENSG00000166135} & $-1.336$ & 6.725 & $-3.801$ & $1.01 \times 10^{-3}$ & 0.999 & $-4.071$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\linewidth]{../limma_voom/res_limma_Alzheimer_MA.jpg}
+\caption{MA plot from the \texttt{limma-voom} differential expression analysis (\texttt{Alzheimer} vs.\ \texttt{Control}, \texttt{GSE159699}), displaying log fold-change against average expression across filtered genes.}
+\label{fig:ma_limma_alzheimer}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\linewidth]{../limma_voom/res_limma_Alzheimer_volcano.jpg}
+\caption{Volcano plot from the \texttt{limma-voom} fit (\texttt{coef = 2}, \texttt{Alzheimer} vs.\ \texttt{Control}) on \texttt{GSE159699}, illustrating moderated log-odds/statistics against effect size.}
+\label{fig:volcano_limma_alzheimer}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\linewidth]{../limma_voom/res_limma_Alzheimer_histogram.jpg}
+\caption{Distribution of raw \texttt{P.Value} estimates from the \texttt{limma-voom} differential expression analysis (\texttt{GSE159699}), consistent with limited statistical power after multiple-testing correction.}
+\label{fig:pval_hist_limma_alzheimer}
+\end{figure}
+
+
+\newcommand{\boxplotpair}[4]{%
+  \begin{subfigure}[b]{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth,height=0.14\textheight,keepaspectratio]{../EdgeR/Boxplots/boxplot_#1_#2.jpg}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth,height=0.14\textheight,keepaspectratio]{../EdgeR/Boxplots/boxplot_#3_#4.jpg}
+  \end{subfigure}\par\vspace{0.25em}
+}
+
+\begin{figure}[H]
+\centering
+\boxplotpair{1}{ENSG00000101445}{2}{ENSG00000177679}
+\boxplotpair{3}{ENSG00000166135}{4}{ENSG00000173611}
+\boxplotpair{5}{ENSG00000116747}{6}{ENSG00000106484}
+\boxplotpair{7}{ENSG00000130939}{8}{ENSG00000113448}
+\boxplotpair{9}{ENSG00000188536}{10}{ENSG00000167202}
+\caption{CPM distributions across groups for the top-ranked \texttt{edgeR} genes (ranks 1--10, paired two per row).}
+\label{fig:edgeR_boxplots_1_10}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\boxplotpair{11}{ENSG00000136213}{12}{ENSG00000100461}
+\boxplotpair{13}{ENSG00000128594}{14}{ENSG00000168255}
+\boxplotpair{15}{ENSG00000180616}{16}{ENSG00000265972}
+\boxplotpair{17}{ENSG00000077044}{18}{ENSG00000029363}
+\boxplotpair{19}{ENSG00000196230}{20}{ENSG00000166949}
+\caption{CPM distributions across groups for the top-ranked \texttt{edgeR} genes (ranks 11--20, paired two per row).}
+\label{fig:edgeR_boxplots_11_20}
+\end{figure}
+
+
+
+TODO les graphs
 
 \subsection{Methylation array data of ASCs from TODO of healthy individuals and patients with active AD}
 \begin{lstlisting}[language=R, frame=single, numbers=left, breaklines=true]
@@ -1332,7 +1576,7 @@ write.table(
     quote = FALSE
 )
 \end{lstlisting}
-TODO mettre tout le code microarray ici + tout les graphs
+TODO mettre tous les graphs
 
 \subsection{Result integration}
 \begin{lstlisting}[language=R, frame=single, numbers=left, breaklines=true]
@@ -1469,19 +1713,6 @@ write.table(
     quote = FALSE
 )
 \end{lstlisting}
-
-
-RNAseq:
-
-
-Methylation array:
-
-
-Look how many gene symbols we have that are present in both datasets:
-
-
-
-Filter datasets for gene symbols that are present in both datasets:
 
 
 \end{document}
