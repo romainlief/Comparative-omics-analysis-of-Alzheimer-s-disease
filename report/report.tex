@@ -1200,6 +1200,71 @@ Gene Symbol & Ensembl ID & \texttt{logFC} & \texttt{AveExpr} & \texttt{t} & \tex
 \label{fig:edgeR_boxplots_11_20}
 \end{figure}
 
+% --- Remaining RNA-seq diagnostic & summary plots (edgeR + DESeq2) ---
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.49\linewidth}
+  \centering
+  \includegraphics[width=\linewidth]{../EdgeR/library_sizes_Alzheimer.jpg}
+  \caption{Library size distributions}
+\end{subfigure}\hfill
+\begin{subfigure}[b]{0.49\linewidth}
+  \centering
+  \includegraphics[width=\linewidth]{../EdgeR/BCVplot_Alzheimer.jpg}
+  \caption{\texttt{edgeR} BCV / dispersion trend}
+\end{subfigure}
+\caption{Additional \texttt{edgeR} quality-control and dispersion diagnostics for \texttt{GSE159699} RNA-seq.}
+\label{fig:edgeR_qc_bcv_appendix}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.32\linewidth}
+  \centering
+  \includegraphics[width=\linewidth]{../EdgeR/res_edgeR_Alzheimer_MA.jpg}
+  \caption{\texttt{edgeR} MA plot}
+\end{subfigure}\hfill
+\begin{subfigure}[b]{0.32\linewidth}
+  \centering
+  \includegraphics[width=\linewidth]{../EdgeR/res_edgeR_Alzheimer_volcano.jpg}
+  \caption{\texttt{edgeR} volcano plot}
+\end{subfigure}\hfill
+\begin{subfigure}[b]{0.32\linewidth}
+  \centering
+  \includegraphics[width=\linewidth]{../EdgeR/res_edgeR_Alzheimer_histogram.jpg}
+  \caption{\texttt{edgeR} $p$-value histogram}
+\end{subfigure}
+\caption{Summary diagnostic plots for the \texttt{edgeR} quasi-likelihood analysis (\texttt{GSE159699}).}
+\label{fig:edgeR_summary_plots_appendix}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.49\linewidth}
+  \centering
+  \includegraphics[width=\linewidth]{../DESeq2/Plot_dispEst_Alzheimer.jpg}
+  \caption{\texttt{DESeq2} dispersion estimates}
+\end{subfigure}\hfill
+\begin{subfigure}[b]{0.49\linewidth}
+  \centering
+  \includegraphics[width=\linewidth]{../DESeq2/res_DESeq_Alzheimer_MA.jpg}
+  \caption{\texttt{DESeq2} MA plot}
+\end{subfigure}
+
+\vspace{0.5em}
+\begin{subfigure}[b]{0.49\linewidth}
+  \centering
+  \includegraphics[width=\linewidth]{../DESeq2/res_DESeq_Alzheimer_volcano.jpg}
+  \caption{\texttt{DESeq2} volcano plot}
+\end{subfigure}\hfill
+\begin{subfigure}[b]{0.49\linewidth}
+  \centering
+  \includegraphics[width=\linewidth]{../DESeq2/res_DESeq_Alzheimer_histogram.jpg}
+  \caption{\texttt{DESeq2} $p$-value histogram}
+\end{subfigure}
+\caption{Dispersion and summary diagnostic plots for the \texttt{DESeq2} differential expression analysis (\texttt{GSE159699}).}
+\label{fig:deseq2_summary_plots_appendix}
+\end{figure}
 
 
 TODO les graphs
