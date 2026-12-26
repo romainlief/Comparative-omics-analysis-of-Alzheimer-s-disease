@@ -86,14 +86,14 @@ rawQCplot(rgset = methylation_RG, methylset = methylation_raw, filename = "RawQC
 
 # Quality control function
 methylation_QC <- QCinfo(methylation_RG)
-
 names(methylation_QC)
-length(methylation_QC$badsample) # bad quality samples
-length(methylation_QC$outlier_sample) # outlier samples
-length(methylation_QC$badCpG) # bad quality probes
+print(length(methylation_QC$badsample)) # bad quality samples
+print(length(methylation_QC$outlier_sample)) # outlier samples
+print(length(methylation_QC$badCpG)) # bad quality probes
 
 # NA probes
-NA_CpGs <- is.na(rowSums(getB(methylation_raw))) # using rowSums is more computationally efficient
+# Identify probes with NA values in beta-values across all samples
+NA_CpGs <- is.na(rowSums(getB(methylation_raw)))
 sum(NA_CpGs)
 
 NA_CpGs <- names(NA_CpGs)[NA_CpGs]
@@ -144,7 +144,7 @@ pheno_clean$Age_centered <- pheno_clean$Age - mean(pheno_clean$Age, na.rm = TRUE
 # Design matrix adjusting for gender and centered age
 design <- model.matrix(~ Diagnosis + Gender + Age_centered, data = pheno_clean)
 colnames(design)[colnames(design) == "DiagnosisAlzheimer"] <- "AlzheimervsControl"
-
+print(design)
 # Sample weights, linear fit on M-values, and empirical Bayes moderation
 weights <- arrayWeights(M_norm, design = design)
 fit <- lmFit(M_norm, design, weights = weights)
@@ -153,7 +153,7 @@ fit2 <- eBayes(fit)
 
 # DM results
 LIMMAout <- topTable(fit2, coef = "AlzheimervsControl", adjust = "BH", number = Inf)
-
+print(sum(LIMMAout$adj.P.Val < 0.05))
 ## Check methylation for top results
 ####################
 
@@ -170,7 +170,6 @@ ad_samples <- rownames(pheno_clean)[pheno_clean$Diagnosis == "Alzheimer"]
 LIMMAout$controlBeta <- rowMeans(betas_norm[rownames(LIMMAout), ctrl_samples, drop = FALSE], na.rm = TRUE)
 LIMMAout$alzheimerBeta <- rowMeans(betas_norm[rownames(LIMMAout), ad_samples, drop = FALSE], na.rm = TRUE)
 LIMMAout$deltaBeta <- LIMMAout$alzheimerBeta - LIMMAout$controlBeta
-
 print(head(LIMMAout))
 # Significant DMPs with FDR < 0.05 and |deltaBeta| > 0.05
 cat(
@@ -251,8 +250,8 @@ LIMMAout_gene <- LIMMAout_gene[, c(
     "CpG", "Gene_ID", "CpG_Feature", "CpG_Island",
     "logFC", "P.Value", "adj.P.Val", "controlBeta", "alzheimerBeta", "deltaBeta"
 )]
-
-print(head(LIMMAout_gene))
+print((LIMMAout_gene[LIMMAout_gene$adj.P.Val < 0.05, ]))
+print("eufhbzehfbezjfezhubfjneufzijknzgiujnkgezuiegjnz")
 
 ## Number of DM probes and genes
 cat("Significant probes (adj.P.Val < 0.05):", sum(LIMMAout$adj.P.Val < 0.05), "\n")
